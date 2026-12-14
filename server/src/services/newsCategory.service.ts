@@ -2,6 +2,24 @@ export const categorizeNews = (title: string, description: string | null): strin
   const text = `${title} ${description ?? ""}`.toLowerCase();
 
   if (
+    /\b(layoffs?|laying off|lays off|job cuts|cutting jobs|workforce reduction|hiring|recruitment|recruiting|job openings|open roles)\b/.test(
+      text,
+    ) ||
+    (/\b(resign(?:s|ed|ation)?|steps down|stepping down|executive departure|leadership change)\b/.test(
+      text,
+    ) &&
+      /\b(ceo|chief executive|cto|chief technology|cfo|chief financial|coo|chief operating|president|chairperson)\b/.test(
+        text,
+      )) ||
+    (/\b(appoints?|appointed|names?|named|elects?|elected)\b/.test(text) &&
+      /\b(ceo|chief executive|cto|chief technology|cfo|chief financial|coo|chief operating|president|chairperson)\b/.test(
+        text,
+      ))
+  ) {
+    return "Tech Business & Industry";
+  }
+
+  if (
     text.includes("artificial intelligence") ||
     text.includes("machine learning") ||
     text.includes("openai") ||
@@ -359,6 +377,23 @@ export const categorizeNews = (title: string, description: string | null): strin
 
   if (
     text.includes("software") ||
+    text.includes("programming language") ||
+    text.includes("release notes") ||
+    text.includes("breaking change") ||
+    text.includes("changelog") ||
+    text.includes("compiler") ||
+    text.includes("python") ||
+    text.includes("java") ||
+    text.includes("c++") ||
+    text.includes("react") ||
+    text.includes("angular") ||
+    text.includes("next.js") ||
+    text.includes("spring boot") ||
+    text.includes("express.js") ||
+    text.includes("node.js") ||
+    text.includes("postgresql") ||
+    text.includes("kubernetes") ||
+    text.includes("llvm") ||
     text.includes("operating system") ||
     text.includes("open source") ||
     text.includes("open-source") ||

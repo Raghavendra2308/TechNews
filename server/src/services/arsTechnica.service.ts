@@ -49,10 +49,9 @@ export const fetchArsTechnicalNews = async (): Promise<Article[]> => {
       throw new Error('Ars Technica source not found in the database');
     }
 
-    await prisma.news.createMany({
-      data: articles
-      .filter((article) => article.url)
-      .map((article) => ({
+    const validArticles = articles.filter((article) => article.url);
+    const result = await prisma.news.createMany({
+      data: validArticles.map((article) => ({
         title: article.title,
         description: article.description,
         url: article.url,
@@ -64,8 +63,11 @@ export const fetchArsTechnicalNews = async (): Promise<Article[]> => {
       skipDuplicates: true,
     });
 
-console.log(`Fetched and stored ${articles.length} articles from Ars Technica.`);
-return articles;
+    const skippedDuplicateCount = validArticles.length - result.count;
+    console.log(
+      `Ars Technica RSS fetch: feedItems=${feed.items.length}, validArticles=${validArticles.length}, inserted=${result.count}, skippedDuplicates=${skippedDuplicateCount}`,
+    );
+    return articles;
   } catch (error) {
     console.error('ARS Technica RSS fetching failed', error);
     throw error;

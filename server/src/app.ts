@@ -1,18 +1,15 @@
 import express, { Request, Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
-import dotenv from "dotenv";
 import cron from "node-cron";
 
 import { fetchArsTechnicalNews } from "./services/arsTechnica.service";
 import { ensureNewsSourcesExist } from "./services/newsSource.servive";
 import { cleanUpOldNews } from "./services/newsCleanUp.service";
 import { backfillNewsCategories } from "./services/newsBackfill.service";
-import { scheduleArsTechnicaNewsFetch } from "./jobs/news.scheduler";
+import { scheduleNewsFetch } from "./jobs/news.scheduler";
 import newsRoutes from "./routes/news.routes";
 import { connectDB } from "./config/prisma";
-
-dotenv.config();
 
 const PORT = process.env.PORT || 3000;
 const app = express();
@@ -51,7 +48,7 @@ const startServer = async () => {
     await cleanUpOldNews();
   });
 
-  scheduleArsTechnicaNewsFetch();
+  scheduleNewsFetch();
 
   app.listen(PORT, () => {
     console.log(`Server Running On Port ${PORT}`);
