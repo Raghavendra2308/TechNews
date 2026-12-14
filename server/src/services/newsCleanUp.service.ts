@@ -1,19 +1,9 @@
-import prima from "../config/prisma";
+import { deleteNewsPublishedBefore } from "../models/news.model";
 
-export const cleanUpOldNews = async () => {
-    try {
-        const sevenDaysAgo = new Date();
-        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7); 
-        const result = await prima.news.deleteMany({
-            where: {
-                publishedAt: {
-                    lt: sevenDaysAgo,
-                },
-            },
-        });
-        console.log(`Deleted ${result.count} old news articles.`);
-    }   
-    catch (error) {
-        console.error('Error cleaning up old news articles:', error);
-    }
-}  
+export const cleanUpOldNews = async (): Promise<number> => {
+  const retentionWindowMs = 7 * 24 * 60 * 60 * 1000;
+  const cutoff = new Date(Date.now() - retentionWindowMs);
+  const deletedCount = await deleteNewsPublishedBefore(cutoff);
+  console.log(`Deleted ${deletedCount} old news articles.`);
+  return deletedCount;
+};

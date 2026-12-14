@@ -1,10 +1,17 @@
+const LAYOFF_TERMS =
+  /\b(layoffs?|laid off|lay(?:s|ing)? off|job cuts?|redundanc(?:y|ies)|furloughs?|hiring freezes?)\b/;
+const JOB_REDUCTION_TERMS =
+  /\b(cut(?:s|ting)? jobs|cut(?:s|ting)? \d[\d,]* (?:jobs|roles|positions)|(?:workforce|headcount|employee|staff) reductions?|positions? eliminated|roles? eliminated)\b/;
+
 export const categorizeNews = (title: string, description: string | null): string => {
   const text = `${title} ${description ?? ""}`.toLowerCase();
 
+  if (LAYOFF_TERMS.test(text) || JOB_REDUCTION_TERMS.test(text)) {
+    return "Layoffs & Workforce Changes";
+  }
+
   if (
-    /\b(layoffs?|laying off|lays off|job cuts|cutting jobs|workforce reduction|hiring|recruitment|recruiting|job openings|open roles)\b/.test(
-      text,
-    ) ||
+    /\b(hiring|recruitment|recruiting|job openings|open roles)\b/.test(text) ||
     (/\b(resign(?:s|ed|ation)?|steps down|stepping down|executive departure|leadership change)\b/.test(
       text,
     ) &&
@@ -442,10 +449,6 @@ export const categorizeNews = (title: string, description: string | null): strin
     text.includes("valuation") ||
     text.includes("revenue") ||
     text.includes("earnings") ||
-    text.includes("layoff") ||
-    text.includes("workforce reduction") ||
-    text.includes("job cuts") ||
-    text.includes("employee reduction") ||
     text.includes("restructuring") ||
     text.includes("hiring freeze") ||
     text.includes("ceo resignation") ||

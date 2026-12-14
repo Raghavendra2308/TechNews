@@ -3,20 +3,21 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchAllNews, type NewsFilters } from './newsApi'
 import type { NewsArticle } from './news.types'
 
-const REFRESH_INTERVAL_MS = 60_000
-const ROTATION_INTERVAL_MS = 14_000
+const REFRESH_INTERVAL_MS = 5 * 60_000
+const ROTATION_INTERVAL_MS = 20_000
 
 export const useNewsDashboard = (filters: NewsFilters) => {
   const query = useQuery({
     queryKey: ['news', 'dashboard', filters],
     queryFn: () => fetchAllNews(filters),
     refetchInterval: REFRESH_INTERVAL_MS,
-    refetchIntervalInBackground: true,
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
     retry: 1,
   })
   const [articles, setArticles] = useState<NewsArticle[]>([])
   const [activeArticleId, setActiveArticleId] = useState<number | null>(null)
+  const [isRotationPaused, setIsRotationPaused] = useState(false)
   const articlesRef = useRef(articles)
   const activePositionRef = useRef(0)
 
@@ -42,6 +43,10 @@ export const useNewsDashboard = (filters: NewsFilters) => {
   }, [query.data])
 
   useEffect(() => {
+    if (isRotationPaused) {
+      return
+    }
+
     const timer = window.setInterval(() => {
       const currentArticles = articlesRef.current
       if (currentArticles.length < 2) {
@@ -63,7 +68,7 @@ export const useNewsDashboard = (filters: NewsFilters) => {
     }, ROTATION_INTERVAL_MS)
 
     return () => window.clearInterval(timer)
-  }, [])
+  }, [isRotationPaused])
 
   useEffect(() => {
     const position = articles.findIndex(({ id }) => id === activeArticleId)
@@ -80,6 +85,8 @@ export const useNewsDashboard = (filters: NewsFilters) => {
     ...query,
     articles,
     activeIndex: Math.max(0, activeIndex),
+    isRotationPaused,
+    toggleRotation: () => setIsRotationPaused((paused) => !paused),
     lastUpdated: query.dataUpdatedAt
       ? new Date(query.dataUpdatedAt)
       : undefined,

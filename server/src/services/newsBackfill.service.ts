@@ -1,29 +1,42 @@
-import prisma from '../config/prisma';
+import {
+  findBusinessNews,
+  findUncategorizedNews,
+  reclassifyBusinessNewsAsLayoffs,
+  updateNewsCategories,
+} from '../models/news.model';
 import { categorizeNews } from './newsCategory.service';
 
-export const backfillNewsCategories = async () => {
+export const backfillNewsCategories = async (): Promise<void> => {
   try {
-    const uncategorized = await prisma.news.findMany({
-      where: {
-        category: null,
-      },
-      select: {
-        id: true,
-        title: true,
-        description: true,
-      },
-    });
+    const [uncategorizedArticles, businessArticles] = await Promise.all([
+      findUncategorizedNews(),
+      findBusinessNews(),
+    ]);
 
-    for (const article of uncategorized) {
-      await prisma.news.update({
-        where: { id: article.id },
-        data: {
-          category: categorizeNews(article.title, article.description),
-        },
-      });
+    const idsByCategory = new Map<string, number[]>();
+    for (const article of uncategorizedArticles) {
+      const category = categorizeNews(article.title, article.description);
+      const ids = idsByCategory.get(category) ?? [];
+      ids.push(article.id);
+      idsByCategory.set(category, ids);
     }
 
-    console.log(`Updated ${uncategorized.length} articles.`);
+    const updatedCount = await updateNewsCategories(
+      [...idsByCategory].map(([category, ids]) => ({ category, ids })),
+    );
+    const layoffsIds = businessArticles
+      .filter(
+        ({ title, description }) =>
+          categorizeNews(title, description) ===
+          'Layoffs & Workforce Changes',
+      )
+      .map(({ id }) => id);
+    const reclassifiedCount =
+      await reclassifyBusinessNewsAsLayoffs(layoffsIds);
+
+    console.log(
+      `Updated categories for ${updatedCount} articles; reclassified ${reclassifiedCount} layoff articles.`,
+    );
   } catch (error) {
     console.error('News category backfill failed:', error);
     throw error;

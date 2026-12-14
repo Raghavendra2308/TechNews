@@ -2,12 +2,12 @@
   "name": "server",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js", 
+  "main": "dist/src/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "nodemon --watch src --ext ts,json --exec tsx src/app.ts",
+    "test": "tsx --test tests/news.validator.test.ts tests/newsCategory.service.test.ts",
+    "dev": "nodemon --watch src --ext ts,json --exec tsx src/server.ts",
     "build": "tsc",
-    "start": "node dist/app.js"
+    "start": "node dist/src/server.js"
   },
   "keywords": [],
   "author": "",

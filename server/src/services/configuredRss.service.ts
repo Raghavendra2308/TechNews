@@ -4,10 +4,31 @@ import { newsSources } from '../config/newsSources';
 import { categorizeNews } from './newsCategory.service';
 import { persistRssArticles } from './rssIngestion.service';
 
-const parser = new Parser({
+type MediaFields = {
+  media?: {
+    $?: {
+      url?: string;
+    };
+  };
+  mediaThumbnail?: {
+    $?: {
+      url?: string;
+    };
+  };
+};
+
+const RETENTION_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+const parser = new Parser<{}, MediaFields>({
   timeout: 15_000,
   headers: {
     'User-Agent': 'Mozilla/5.0 (compatible; TechFeed RSS reader)',
+  },
+  customFields: {
+    item: [
+      ['media:content', 'media'],
+      ['media:thumbnail', 'mediaThumbnail'],
+    ],
   },
 });
 
@@ -29,21 +50,32 @@ export const fetchConfiguredRssSource = async (
         item.summary ??
         item.content ??
         'No description available';
-      const publishedAt = item.isoDate ?? item.pubDate;
+      const dateValue = item.isoDate ?? item.pubDate;
+      const parsedDate = dateValue ? new Date(dateValue) : new Date();
+
+      if (Number.isNaN(parsedDate.getTime())) {
+        throw new Error(
+          `${sourceName} returned an invalid publication date for "${title}"`,
+        );
+      }
 
       return {
         title,
         description,
         url: item.link ?? '',
-        image: item.enclosure?.url ?? null,
-        publishedAt: publishedAt ? new Date(publishedAt) : new Date(),
+        image:
+          item.mediaThumbnail?.$?.url ??
+          item.media?.$?.url ??
+          item.enclosure?.url ??
+          null,
+        publishedAt: parsedDate,
         sourceName,
         categories: item.categories ?? [],
         category: categorizeNews(title, description),
       };
     });
 
-    const retentionCutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const retentionCutoff = Date.now() - RETENTION_WINDOW_MS;
     const retainedArticles = articles.filter(
       ({ publishedAt }) => publishedAt.getTime() >= retentionCutoff,
     );

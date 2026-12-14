@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { newsQuerySchema } from "../src/validators/news.validator";
+
+describe("news query validation", () => {
+  it("uses default pagination and ignores blank filters", () => {
+    const result = newsQuerySchema.parse({
+      category: " ",
+      search: "   ",
+    });
+
+    assert.equal(result.page, 1);
+    assert.equal(result.limit, 10);
+    assert.equal(result.category, undefined);
+    assert.equal(result.search, undefined);
+  });
+
+  it("parses pagination and trims text filters", () => {
+    const result = newsQuerySchema.parse({
+      page: "2",
+      limit: "25",
+      category: "  AI  ",
+      source: " BBC ",
+      search: " OpenAI  launches ",
+    });
+
+    assert.deepEqual(result, {
+      page: 2,
+      limit: 25,
+      category: "AI",
+      source: "BBC",
+      search: "OpenAI  launches",
+    });
+  });
+
+  it("rejects malformed or out-of-range pagination", () => {
+    for (const query of [
+      { page: "0" },
+      { page: "1.5" },
+      { page: ["1", "2"] },
+      { limit: "101" },
+      { page: "9007199254740991", limit: "100" },
+    ]) {
+      assert.equal(newsQuerySchema.safeParse(query).success, false);
+    }
+  });
+
+  it("limits search length and term count", () => {
+    assert.equal(
+      newsQuerySchema.safeParse({ search: "x".repeat(201) }).success,
+      false,
+    );
+    assert.equal(
+      newsQuerySchema.safeParse({ search: "one two three four five six seven eight nine ten eleven" })
+        .success,
+      false,
+    );
+  });
+});

@@ -24,6 +24,18 @@ export const newsSources = [
     sourceType: 'RSS',
   },
   {
+    name: 'Rest of World',
+    websiteUrl: 'https://restofworld.org/',
+    feedUrl: 'https://restofworld.org/feed/',
+    sourceType: 'RSS',
+  },
+  {
+    name: 'The Hindu Technology',
+    websiteUrl: 'https://www.thehindu.com/sci-tech/technology/',
+    feedUrl: 'https://www.thehindu.com/sci-tech/technology/feeder/default.rss',
+    sourceType: 'RSS',
+  },
+  {
     name: 'The Register',
     websiteUrl: 'https://www.theregister.com',
     feedUrl: 'https://www.theregister.com/headlines.atom',
