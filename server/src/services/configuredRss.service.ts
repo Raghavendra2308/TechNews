@@ -1,7 +1,7 @@
 import Parser from 'rss-parser';
 import type { Article } from '../types/article.types';
 import { newsSources } from '../config/newsSources';
-import { categorizeNews } from './newsCategory.service';
+import { categorizeNews, isTechRelatedCategory } from './newsCategory.service';
 import { persistRssArticles } from './rssIngestion.service';
 
 type MediaFields = {
@@ -77,7 +77,9 @@ export const fetchConfiguredRssSource = async (
 
     const retentionCutoff = Date.now() - RETENTION_WINDOW_MS;
     const retainedArticles = articles.filter(
-      ({ publishedAt }) => publishedAt.getTime() >= retentionCutoff,
+      ({ publishedAt, category }) =>
+        publishedAt.getTime() >= retentionCutoff &&
+        isTechRelatedCategory(category),
     );
 
     await persistRssArticles(

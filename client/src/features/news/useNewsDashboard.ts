@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { fetchAllNews, type NewsFilters } from './newsApi'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { API_BASE_URL, fetchAllNews, type NewsFilters } from './newsApi'
 import type { NewsArticle } from './news.types'
 
 const REFRESH_INTERVAL_MS = 5 * 60_000
 const ROTATION_INTERVAL_MS = 20_000
 
 export const useNewsDashboard = (filters: NewsFilters) => {
+  const queryClient = useQueryClient()
   const query = useQuery({
     queryKey: ['news', 'dashboard', filters],
     queryFn: () => fetchAllNews(filters),
@@ -15,6 +16,20 @@ export const useNewsDashboard = (filters: NewsFilters) => {
     refetchOnWindowFocus: false,
     retry: 1,
   })
+
+  useEffect(() => {
+    const eventSource = new EventSource(`${API_BASE_URL}/news/events`)
+    const handleNewsUpdate = () => {
+      void queryClient.invalidateQueries({ queryKey: ['news', 'dashboard'] })
+    }
+
+    eventSource.addEventListener('news-updated', handleNewsUpdate)
+    return () => {
+      eventSource.removeEventListener('news-updated', handleNewsUpdate)
+      eventSource.close()
+    }
+  }, [queryClient])
+
   const [articles, setArticles] = useState<NewsArticle[]>([])
   const [activeArticleId, setActiveArticleId] = useState<number | null>(null)
   const [isRotationPaused, setIsRotationPaused] = useState(false)

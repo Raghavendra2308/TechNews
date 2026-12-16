@@ -1,7 +1,7 @@
 import axios from 'axios'
 import type { NewsApiResponse, NewsArticle } from './news.types'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
 const PAGE_SIZE = 100
 
 export interface NewsFilters {

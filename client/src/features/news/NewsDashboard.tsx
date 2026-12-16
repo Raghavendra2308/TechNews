@@ -163,7 +163,7 @@ function FeaturedStory({ article }: { article: NewsArticle }) {
   return (
     <article className="group min-w-0 overflow-hidden rounded-[1.75rem] bg-slate-950 shadow-xl shadow-slate-900/10" data-article-id={article.id}>
       <a
-        className="relative block h-[360px] text-white sm:h-[420px] xl:h-[min(48vh,480px)]"
+        className="relative block h-[360px] text-white sm:h-[420px] xl:h-[min(48vh,480px)] 2xl:h-[min(56vh,620px)]"
         href={article.url}
         target="_blank"
         rel="noreferrer"
@@ -171,7 +171,7 @@ function FeaturedStory({ article }: { article: NewsArticle }) {
       >
         <ArticleImage article={article} className="absolute inset-0" loading="eager" />
         <span className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/35 to-slate-950/5 transition-colors group-hover:via-slate-950/45" />
-        <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 lg:p-10">
+        <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 lg:p-10 2xl:p-12">
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <span className="rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.14em] backdrop-blur-md">
               Top story
@@ -180,11 +180,11 @@ function FeaturedStory({ article }: { article: NewsArticle }) {
               {article.category ?? 'Technology'}
             </span>
           </div>
-          <h2 className="mb-3 line-clamp-3 max-w-4xl font-serif text-3xl font-medium leading-[1.04] tracking-[-0.045em] text-balance drop-shadow sm:text-4xl lg:text-5xl">
+          <h2 className="mb-3 line-clamp-3 max-w-4xl font-serif text-3xl font-medium leading-[1.04] tracking-[-0.045em] text-balance drop-shadow sm:text-4xl lg:text-5xl 2xl:text-6xl">
             {article.title}
           </h2>
           {article.description ? (
-            <p className="mb-5 line-clamp-2 max-w-3xl text-sm leading-relaxed text-white/80">
+            <p className="mb-5 line-clamp-2 max-w-3xl text-sm leading-relaxed text-white/80 2xl:text-base">
               {article.description}
             </p>
           ) : null}
@@ -205,8 +205,8 @@ function LatestHeadlines({ articles }: { articles: NewsArticle[] }) {
     <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
       <div className="mb-2 flex items-end justify-between border-b border-slate-100 pb-4">
         <div>
-          <span className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-blue-700">The newsroom</span>
-          <h2 className="mt-1 font-serif text-2xl font-medium tracking-tight text-slate-900">Latest headlines</h2>
+          <span className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-blue-700 2xl:text-xs">The newsroom</span>
+          <h2 className="mt-1 font-serif text-2xl font-medium tracking-tight text-slate-900 2xl:text-3xl">Latest headlines</h2>
         </div>
         <span className="font-serif text-lg text-blue-700">{String(articles.length).padStart(2, '0')}</span>
       </div>
@@ -222,13 +222,13 @@ function LatestHeadlines({ articles }: { articles: NewsArticle[] }) {
               <span className="font-serif text-xs text-slate-400">{String(index + 1).padStart(2, '0')}</span>
               <ArticleImage article={article} className="relative h-11 w-12 rounded-lg" />
               <span className="grid min-w-0 gap-1">
-                <span className="truncate text-[9px] font-extrabold uppercase tracking-[0.08em] text-blue-700">
+                <span className="truncate text-[9px] font-extrabold uppercase tracking-[0.08em] text-blue-700 2xl:text-[11px]">
                   {article.category ?? 'Technology'}
                 </span>
-                <span className="line-clamp-2 font-serif text-base leading-snug text-slate-900 group-hover:text-blue-700">
+                <span className="line-clamp-2 font-serif text-base leading-snug text-slate-900 group-hover:text-blue-700 2xl:text-lg">
                   {article.title}
                 </span>
-                <span className="truncate text-[11px] text-slate-500">
+                <span className="truncate text-[11px] text-slate-500 2xl:text-xs">
                   {article.source.name} <span className="text-blue-600">·</span> {formatPublishedAt(article.publishedAt)}
                 </span>
               </span>
@@ -274,8 +274,8 @@ function TrendingTopics({
     <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
       <div className="mb-1 flex items-end justify-between border-b border-slate-100 pb-4">
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-blue-700">In this edition</span>
-          <h2 className="mt-1 font-serif text-2xl font-medium tracking-tight text-slate-900">Most-covered topics</h2>
+          <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-blue-700 2xl:text-xs">In this edition</span>
+          <h2 className="mt-1 font-serif text-2xl font-medium tracking-tight text-slate-900 2xl:text-3xl">Most-covered topics</h2>
         </div>
         <span className="text-lg text-rose-500" aria-hidden="true">↗</span>
       </div>
@@ -289,11 +289,11 @@ function TrendingTopics({
           >
             <span className="font-serif text-xs text-slate-400">{String(index + 1).padStart(2, '0')}</span>
             <span className="grid min-w-0 gap-1">
-              <span className="truncate text-[10px] font-extrabold uppercase tracking-[0.08em] text-blue-700">
+              <span className="truncate text-[10px] font-extrabold uppercase tracking-[0.08em] text-blue-700 2xl:text-xs">
                 {category}
                 <span className="ml-2 font-medium normal-case tracking-normal text-slate-400">{count} in feed</span>
               </span>
-              <span className="line-clamp-2 font-serif text-sm leading-snug text-slate-800">{latest.title}</span>
+              <span className="line-clamp-2 font-serif text-sm leading-snug text-slate-800 2xl:text-base">{latest.title}</span>
             </span>
             <span className="text-slate-400 transition group-hover:text-blue-700" aria-hidden="true">↗</span>
           </button>
@@ -330,14 +330,14 @@ function CoverageCard({
           className={`relative aspect-[16/10] rounded-xl ${position === 5 ? 'xl:aspect-[4/1]' : ''}`}
         />
         <div className="px-3 pb-3 pt-4">
-          <span className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-blue-700">
+          <span className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-blue-700 2xl:text-[11px]">
             {article.category ?? 'Technology'}
           </span>
-          <h3 className="mt-2 line-clamp-3 font-serif text-xl font-medium leading-snug tracking-tight text-slate-900 group-hover:text-blue-700 sm:text-2xl">
+          <h3 className="mt-2 line-clamp-3 font-serif text-xl font-medium leading-snug tracking-tight text-slate-900 group-hover:text-blue-700 sm:text-2xl 2xl:text-3xl">
             {article.title}
           </h3>
           {article.description ? (
-            <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">
+            <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600 2xl:text-base">
               {article.description}
             </p>
           ) : null}
@@ -362,7 +362,7 @@ function BreakingTicker({ articles }: { articles: NewsArticle[] }) {
       <div className="flex min-w-0 gap-6 overflow-x-auto px-4 py-3 [scrollbar-width:thin] sm:px-5">
         {articles.slice(0, 12).map((article) => (
           <a
-            className="flex shrink-0 items-center gap-2 text-xs text-white/85 hover:text-white"
+            className="flex shrink-0 items-center gap-2 text-xs text-white/85 hover:text-white 2xl:text-sm"
             key={article.id}
             href={article.url}
             target="_blank"
@@ -470,24 +470,24 @@ export function NewsDashboard() {
     !ALL_SECTIONS.some(({ category: value }) => value === category)
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-[1480px] px-4 pb-12 sm:px-6 lg:px-10">
-      <header className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 border-b border-slate-200/80 bg-slate-50/90 py-3 backdrop-blur-xl md:grid-cols-[minmax(190px,1fr)_minmax(220px,440px)_minmax(190px,1fr)] md:gap-6 md:py-4">
+    <main className="mx-auto min-h-screen w-full max-w-[1480px] px-4 pb-12 sm:px-6 lg:px-10 2xl:max-w-[1760px] 2xl:px-12">
+      <header className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 border-b border-slate-200/80 bg-slate-50/90 py-3 backdrop-blur-xl md:grid-cols-[minmax(190px,1fr)_minmax(220px,440px)_minmax(190px,1fr)] md:gap-6 md:py-4 2xl:grid-cols-[minmax(240px,1fr)_minmax(320px,560px)_minmax(240px,1fr)] 2xl:gap-8 2xl:py-5">
         <a className="inline-flex min-w-0 w-fit items-center gap-2 sm:gap-3" href="/" aria-label="TechFeed by Star Knowledge front page">
           <img
-            className="h-6 w-auto max-w-[88px] shrink-0 object-contain sm:h-8 sm:max-w-[138px]"
+            className="h-6 w-auto max-w-[88px] shrink-0 object-contain sm:h-8 sm:max-w-[138px] 2xl:h-10 2xl:max-w-[180px]"
             src="/star-knowledge-logo.png"
             alt="Star Knowledge"
           />
           <span className="grid min-w-0 gap-0.5 border-l border-slate-200 pl-2 sm:pl-3">
-            <span className="truncate text-[10px] font-black tracking-[0.1em] text-slate-900 sm:text-sm">TECHFEED</span>
-            <span className="hidden text-[8px] font-bold tracking-[0.13em] text-slate-500 sm:block">GLOBAL TECHNOLOGY JOURNAL</span>
+            <span className="truncate text-[10px] font-black tracking-[0.1em] text-slate-900 sm:text-sm 2xl:text-base">TECHFEED</span>
+            <span className="hidden text-[8px] font-bold tracking-[0.13em] text-slate-500 sm:block 2xl:text-[10px]">GLOBAL TECHNOLOGY JOURNAL</span>
           </span>
         </a>
 
-        <label className="col-span-2 row-start-2 flex h-11 min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 text-slate-500 shadow-sm transition focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-100 md:col-span-1 md:col-start-2 md:row-start-1">
+        <label className="col-span-2 row-start-2 flex h-11 min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 text-slate-500 shadow-sm transition focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-100 md:col-span-1 md:col-start-2 md:row-start-1 2xl:h-12 2xl:px-4">
           <span className="text-lg text-blue-700" aria-hidden="true">⌕</span>
           <input
-            className="min-w-0 flex-1 border-0 bg-transparent text-xs text-slate-900 outline-none placeholder:text-slate-400"
+            className="min-w-0 flex-1 border-0 bg-transparent text-xs text-slate-900 outline-none placeholder:text-slate-400 2xl:text-sm"
             type="search"
             value={searchInput}
             onChange={(event) => setSearchInput(event.currentTarget.value)}
@@ -516,10 +516,10 @@ export function NewsDashboard() {
           <span className="grid grid-cols-[8px_auto] items-center gap-x-2" aria-live="polite">
             <span className={`h-2 w-2 rounded-full ${isFetching ? 'bg-amber-500 animate-pulse' : isError ? 'bg-rose-500' : 'bg-emerald-500'}`} />
             <span className="grid gap-0.5">
-              <strong className="text-[10px] font-extrabold tracking-[0.08em] text-slate-800">
+              <strong className="text-[10px] font-extrabold tracking-[0.08em] text-slate-800 2xl:text-xs">
                 {isFetching ? 'UPDATING' : isError ? 'FEED ISSUE' : 'NEWS FEED'}
               </strong>
-              <small className="text-[9px] text-slate-500">
+              <small className="text-[9px] text-slate-500 2xl:text-[11px]">
                 {lastUpdated
                   ? `Checked ${lastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
                   : 'Waiting for first update'}
@@ -527,7 +527,7 @@ export function NewsDashboard() {
             </span>
           </span>
           <button
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-blue-300 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-wait disabled:opacity-60"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-blue-300 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-wait disabled:opacity-60 2xl:min-h-12 2xl:px-4 2xl:text-sm"
             type="button"
             onClick={() => { void refetch() }}
             disabled={isFetching}
@@ -539,12 +539,12 @@ export function NewsDashboard() {
         </div>
       </header>
 
-      <section className="flex min-h-12 items-center justify-between gap-4" aria-label="News source filter">
+      <section className="flex min-h-12 items-center justify-between gap-4 2xl:min-h-14" aria-label="News source filter">
         <span className="hidden font-serif text-xs italic text-slate-500 sm:inline">Browse the signal</span>
         <label className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.1em] text-slate-500">
           <span>Source</span>
           <select
-            className="max-w-52 rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-7 text-xs normal-case tracking-normal text-slate-800 shadow-sm"
+            className="max-w-52 rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-7 text-xs normal-case tracking-normal text-slate-800 shadow-sm 2xl:text-sm"
             value={source}
             onChange={(event) => setSource(event.currentTarget.value)}
             aria-label="Filter by news source"
@@ -557,11 +557,11 @@ export function NewsDashboard() {
         </label>
       </section>
 
-      <nav className="sticky top-[104px] z-20 -mx-4 flex min-h-14 items-center gap-4 overflow-x-auto border-y border-slate-200 bg-white/95 px-4 shadow-sm shadow-slate-900/[0.03] backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10 md:top-[88px]" aria-label="Technology sections">
-        <div className="flex min-w-max items-center gap-1.5">
+      <nav className="sticky top-[104px] z-20 -mx-4 flex min-h-14 items-center gap-4 overflow-x-auto border-y border-slate-200 bg-white/95 px-4 shadow-sm shadow-slate-900/[0.03] backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10 md:top-[88px] 2xl:top-[104px] 2xl:min-h-16" aria-label="Technology sections">
+        <div className="flex min-w-max items-center gap-1.5 2xl:gap-2">
           {ALL_SECTIONS.map((section) => (
             <button
-              className={`rounded-lg px-3.5 py-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:px-4 ${sectionLabel === section.label ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'}`}
+              className={`rounded-lg px-3.5 py-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:px-4 2xl:px-5 2xl:py-3 2xl:text-sm ${sectionLabel === section.label ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'}`}
               key={section.label}
               type="button"
               aria-pressed={sectionLabel === section.label}
@@ -572,7 +572,7 @@ export function NewsDashboard() {
           ))}
           {isCustomCategory && category ? (
             <button
-              className={`rounded-lg px-3.5 py-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:px-4 ${sectionLabel === category ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'}`}
+              className={`rounded-lg px-3.5 py-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:px-4 2xl:px-5 2xl:py-3 2xl:text-sm ${sectionLabel === category ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'}`}
               type="button"
               aria-pressed={sectionLabel === category}
               onClick={() => selectSection(category, category)}
@@ -583,17 +583,17 @@ export function NewsDashboard() {
         </div>
       </nav>
 
-      <section className="flex items-end justify-between gap-4 py-6 sm:py-7">
+      <section className="flex items-end justify-between gap-4 py-6 sm:py-7 2xl:py-10">
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-blue-700">
+          <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-blue-700 2xl:text-xs">
             The global technology briefing
           </span>
-          <h1 className="mt-1.5 font-serif text-4xl font-medium leading-none tracking-[-0.055em] text-slate-950 sm:text-5xl lg:text-[3.25rem]">
+          <h1 className="mt-1.5 font-serif text-4xl font-medium leading-none tracking-[-0.055em] text-slate-950 sm:text-5xl lg:text-[3.25rem] 2xl:text-[4.5rem]">
             Technology, in focus.
           </h1>
         </div>
-        <div className="grid shrink-0 justify-items-end gap-0.5 pb-1 text-[10px] text-slate-500 sm:flex sm:items-baseline sm:gap-2">
-          <strong className="font-serif text-xl font-medium text-slate-900 sm:text-2xl">
+        <div className="grid shrink-0 justify-items-end gap-0.5 pb-1 text-[10px] text-slate-500 sm:flex sm:items-baseline sm:gap-2 2xl:text-xs">
+          <strong className="font-serif text-xl font-medium text-slate-900 sm:text-2xl 2xl:text-3xl">
             {articles.length.toLocaleString()}
           </strong>
           <span>stories in this edition</span>

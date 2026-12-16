@@ -9,7 +9,7 @@ export const getNewsPage = async ({
   source,
   search,
 }: NewsQuery) => {
-  const filters: Prisma.NewsWhereInput[] = [];
+  const filters: Prisma.NewsWhereInput[] = [{ category: { not: "General" } }];
 
   if (category !== undefined) {
     filters.push({

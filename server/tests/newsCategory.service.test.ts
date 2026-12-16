@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { categorizeNews } from "../src/services/newsCategory.service";
+import {
+  categorizeNews,
+  isTechRelatedCategory,
+} from "../src/services/newsCategory.service";
 
 describe("news categorization", () => {
   it("places layoff and job-reduction stories in their own category", () => {
@@ -26,5 +29,16 @@ describe("news categorization", () => {
       categorizeNews("AI startup raises a new funding round", null),
       "Artificial Intelligence",
     );
+  });
+
+  it("filters out stories that do not match a technology category", () => {
+    const category = categorizeNews(
+      "Local council approves funding for a new public park",
+      "The project will add walking paths and community facilities.",
+    );
+
+    assert.equal(category, "General");
+    assert.equal(isTechRelatedCategory(category), false);
+    assert.equal(isTechRelatedCategory("Software & Platforms"), true);
   });
 });

@@ -1,6 +1,7 @@
 import cron from "node-cron";
 import { newsSources } from "../config/newsSources";
 import { fetchConfiguredRssSource } from "../services/configuredRss.service";
+import { publishNewsUpdate } from "../services/newsEvents.service";
 
 export const scheduleNewsFetch = (): void => {
   cron.schedule("*/30 * * * *", async () => {
@@ -38,6 +39,11 @@ export const scheduleNewsFetch = (): void => {
         );
       }
     }
+
+    publishNewsUpdate({
+      completedAt: new Date().toISOString(),
+      successfulSources: results.filter((result) => result.success).length,
+    });
   });
   console.log(
     "News scheduler started: fetching configured RSS sources every 30 minutes.",

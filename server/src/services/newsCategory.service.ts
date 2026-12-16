@@ -3,6 +3,9 @@ const LAYOFF_TERMS =
 const JOB_REDUCTION_TERMS =
   /\b(cut(?:s|ting)? jobs|cut(?:s|ting)? \d[\d,]* (?:jobs|roles|positions)|(?:workforce|headcount|employee|staff) reductions?|positions? eliminated|roles? eliminated)\b/;
 
+export const isTechRelatedCategory = (category: string): boolean =>
+  category !== "General";
+
 export const categorizeNews = (title: string, description: string | null): string => {
   const text = `${title} ${description ?? ""}`.toLowerCase();
 
