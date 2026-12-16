@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { PropsWithChildren } from 'react'
+import { NewsDashboard } from './NewsDashboard'
 
 const queryClient = new QueryClient()
 
-export function AppProviders({ children }: PropsWithChildren) {
+export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
+      <NewsDashboard />
     </QueryClientProvider>
   )
 }
