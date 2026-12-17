@@ -1,5 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client";
-import { findNewsPage } from "../models/news.model";
+import { findNewsArticles } from "../models/news.model";
+import { deduplicateAndPaginateNews } from "./newsDeduplication.service";
 import type { NewsQuery } from "../validators/news.validator";
 
 export const getNewsPage = async ({
@@ -56,21 +57,10 @@ export const getNewsPage = async ({
     });
   }
 
-  const [articles, total] = await findNewsPage(
+  const articles = await findNewsArticles(
     filters.length > 0 ? { AND: filters } : undefined,
-    (page - 1) * limit,
-    limit,
   );
-  const totalPages = Math.ceil(total / limit);
 
-  return {
-    articles,
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages,
-      hasNextPage: page < totalPages,
-    },
-  };
+  // Group before slicing so cross-source duplicates cannot split across pages.
+  return deduplicateAndPaginateNews(articles, page, limit);
 };

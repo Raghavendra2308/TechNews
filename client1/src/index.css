@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@custom-variant short (@media (min-width: 1101px) and (max-height: 900px));
+@custom-variant tv (@media screen and (min-width: 1800px) and (min-height: 1000px) and (aspect-ratio: 16 / 9));
+
+@theme {
+  --animate-refresh-spin: refresh-spin 900ms linear infinite;
+  --animate-trend-enter: trend-enter 420ms ease both;
+  --animate-cards-in: cards-in 420ms ease both;
+  --animate-shimmer: shimmer 1.8s linear infinite;
+
+  @keyframes refresh-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes trend-enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes cards-in {
+    from {
+      opacity: 0.35;
+      transform: translateY(7px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: #030712;
+}
+
+@media screen and (min-width: 1800px) and (min-height: 1000px) and (aspect-ratio: 16 / 9) {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #22d3ee;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

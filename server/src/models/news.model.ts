@@ -33,25 +33,18 @@ export const insertNewsArticles = async (
   return result.count;
 };
 
-export const findNewsPage = (
+export const findNewsArticles = (
   where: Prisma.NewsWhereInput | undefined,
-  skip: number,
-  take: number,
 ) =>
-  Promise.all([
-    prisma.news.findMany({
-      where,
-      skip,
-      take,
-      orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
-      include: {
-        source: {
-          select: { name: true },
-        },
+  prisma.news.findMany({
+    where,
+    orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+    include: {
+      source: {
+        select: { name: true },
       },
-    }),
-    prisma.news.count({ where }),
-  ]);
+    },
+  });
 
 export const findUncategorizedNews = () =>
   prisma.news.findMany({
