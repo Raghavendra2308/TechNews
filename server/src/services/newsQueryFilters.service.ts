@@ -7,7 +7,7 @@ export const buildNewsWhere = (
   dateWindow: NewsDateWindow,
 ): Prisma.NewsWhereInput => {
   const filters: Prisma.NewsWhereInput[] = [
-    { category: { not: "General" } },
+    { category: { notIn: ["General", "Layoffs & Workforce Changes"] } },
     {
       publishedAt: {
         gte: dateWindow.recentStart,

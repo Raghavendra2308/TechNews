@@ -20,7 +20,11 @@ describe("news query filters", () => {
       ),
       {
         AND: [
-          { category: { not: "General" } },
+          {
+            category: {
+              notIn: ["General", "Layoffs & Workforce Changes"],
+            },
+          },
           {
             publishedAt: {
               gte: dateWindow.recentStart,
