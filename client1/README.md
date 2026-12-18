@@ -1,7 +1,7 @@
 # TechFeed TV dashboard
 
 The React + TypeScript signage client connects to the Express API through the
-Vite `/api` proxy (`http://localhost:3000` by default). Set
+Vite `/api` proxy (`http://localhost:3100` by default). Set
 `VITE_API_BASE_URL` when the API is hosted elsewhere.
 
 ## News API
