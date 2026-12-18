@@ -122,9 +122,9 @@ export const newsSources = [
     sourceType: 'ATOM',
   },
   {
-    name: 'Standard C++',
-    websiteUrl: 'https://isocpp.org/blog',
-    feedUrl: 'https://isocpp.org/blog/rss',
+    name: 'C++ Stories',
+    websiteUrl: 'https://www.cppstories.com/',
+    feedUrl: 'https://www.cppstories.com/index.xml',
     sourceType: 'RSS',
   },
   {

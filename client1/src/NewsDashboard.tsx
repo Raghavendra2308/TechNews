@@ -548,6 +548,8 @@ export function NewsDashboard() {
   const [pendingLatestPage, setPendingLatestPage] = useState<number | null>(null)
   const [categories, setCategories] = useState<string[]>([])
   const [clockTime, setClockTime] = useState(() => new Date())
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [fullscreenError, setFullscreenError] = useState('')
   const [latestPageSize, setLatestPageSize] = useState(() => {
     if (window.matchMedia(SINGLE_CARD_MEDIA_QUERY).matches) {
       return SINGLE_LATEST_PAGE_SIZE
@@ -557,11 +559,20 @@ export function NewsDashboard() {
     }
     return LATEST_PAGE_SIZE
   })
+  const dashboardRef = useRef<HTMLElement>(null)
   const categoryNavRef = useRef<HTMLDivElement>(null)
   const featuredHistoryRef = useRef(new FeaturedRotationHistory())
   const featuredCycleRef = useRef(0)
   const latestNavigationGenerationRef = useRef(0)
   const pageNavigationRef = useRef(false)
+  useEffect(() => {
+    const updateFullscreenState = () => {
+      setIsFullscreen(document.fullscreenElement === dashboardRef.current)
+    }
+    document.addEventListener('fullscreenchange', updateFullscreenState)
+    updateFullscreenState()
+    return () => document.removeEventListener('fullscreenchange', updateFullscreenState)
+  }, [])
   useEffect(() => {
     const singleCardQuery = window.matchMedia(SINGLE_CARD_MEDIA_QUERY)
     const twoCardQuery = window.matchMedia(TWO_CARD_MEDIA_QUERY)
@@ -1047,8 +1058,23 @@ export function NewsDashboard() {
     pageCount,
   ])
 
+  const toggleFullscreen = async () => {
+    setFullscreenError('')
+    try {
+      if (document.fullscreenElement === dashboardRef.current) {
+        await document.exitFullscreen()
+      } else if (dashboardRef.current?.requestFullscreen) {
+        await dashboardRef.current.requestFullscreen()
+      } else {
+        setFullscreenError('Fullscreen is not supported by this browser.')
+      }
+    } catch {
+      setFullscreenError('Could not change fullscreen mode. Check your browser settings.')
+    }
+  }
+
   return (
-    <main className={'relative mx-auto grid h-[100dvh] min-h-screen w-full max-w-[2560px] grid-rows-[auto_auto_minmax(min-content,1.1fr)_auto_minmax(min-content,0.55fr)_auto] gap-[clamp(12px,1.25vh,18px)] overflow-visible bg-[linear-gradient(145deg,#080b10_0%,#111827_100%)] px-[clamp(22px,2.4vw,46px)] pb-[60px] text-[#f8fafc] [font-family:Inter,"Segoe_UI",Arial,sans-serif] [font-size:16px] [font-synthesis:none] [font-variant-numeric:tabular-nums] [font-optical-sizing:auto] [text-rendering:optimizeLegibility] [-webkit-font-smoothing:antialiased] [-moz-osx-font-smoothing:grayscale] max-[1100px]:h-auto max-[1100px]:grid-rows-[auto_auto_auto_auto_auto] max-[680px]:gap-[14px] max-[680px]:px-[14px] max-[680px]:pb-[60px] short:h-[100dvh] short:min-h-0 short:grid-rows-[64px_42px_minmax(0,1.35fr)_34px_minmax(0,0.75fr)_0px] short:gap-2 short:overflow-hidden short:px-8 short:pb-[60px] tv:h-[100dvh] tv:min-h-0 tv:max-h-[100dvh] tv:grid-rows-[64px_44px_minmax(0,1.4fr)_36px_minmax(190px,0.5fr)_0px] tv:gap-[10px] tv:overflow-hidden tv:px-[clamp(24px,1.8vw,34px)] tv:pb-[60px]'}>
+    <main ref={dashboardRef} className={'relative mx-auto grid h-[100dvh] min-h-screen w-full max-w-[2560px] grid-rows-[auto_auto_minmax(min-content,1.1fr)_auto_minmax(min-content,0.55fr)_auto] gap-[clamp(12px,1.25vh,18px)] overflow-visible bg-[linear-gradient(145deg,#080b10_0%,#111827_100%)] px-[clamp(22px,2.4vw,46px)] pb-[60px] text-[#f8fafc] [font-family:Inter,"Segoe_UI",Arial,sans-serif] [font-size:16px] [font-synthesis:none] [font-variant-numeric:tabular-nums] [font-optical-sizing:auto] [text-rendering:optimizeLegibility] [-webkit-font-smoothing:antialiased] [-moz-osx-font-smoothing:grayscale] max-[1100px]:h-auto max-[1100px]:grid-rows-[auto_auto_auto_auto_auto] max-[680px]:gap-[14px] max-[680px]:px-[14px] max-[680px]:pb-[60px] short:h-[100dvh] short:min-h-0 short:grid-rows-[64px_42px_minmax(0,1.35fr)_34px_minmax(0,0.75fr)_0px] short:gap-2 short:overflow-hidden short:px-8 short:pb-[60px] tv:h-[100dvh] tv:min-h-0 tv:max-h-[100dvh] tv:grid-rows-[64px_44px_minmax(0,1.4fr)_36px_minmax(190px,0.5fr)_0px] tv:gap-[10px] tv:overflow-hidden tv:px-[clamp(24px,1.8vw,34px)] tv:pb-[60px]'}>
       <header className={'sticky top-0 z-20 row-start-1 -mx-[clamp(22px,2.4vw,46px)] flex min-h-[52px] items-center justify-between gap-5 border-b border-[#1d2938] bg-gradient-to-r from-[#16243a] via-[#111827] to-[#16243a] px-[clamp(22px,2.4vw,46px)] backdrop-blur-sm max-[1100px]:static max-[1100px]:row-auto max-[1100px]:grid max-[1100px]:grid-cols-[minmax(0,1fr)_auto] max-[1100px]:grid-rows-[auto_auto] max-[1100px]:gap-y-[10px] max-[680px]:-mx-[14px] max-[680px]:grid-cols-[minmax(0,1fr)_auto] max-[680px]:px-[14px] short:-mx-8 short:min-h-0 short:px-8 tv:-mx-[clamp(24px,1.8vw,34px)] tv:min-h-0 tv:gap-[18px] tv:px-[clamp(24px,1.8vw,34px)]'}>
         <a className={'flex min-w-0 items-center gap-3 whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7bb8ff] max-[1100px]:gap-2 max-[680px]:gap-[6px] tv:gap-3'} href="/" aria-label="TechFeed by Star Knowledge home">
           <img
@@ -1083,6 +1109,25 @@ export function NewsDashboard() {
             />
             {hasFeedError ? 'FEED ISSUE' : 'LIVE'}
           </span>
+          <button
+            className={'inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-[#35445a] bg-[#141d2a] px-3 text-sm font-semibold text-[#dce6f2] transition-colors hover:bg-[#202d3f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7bb8ff] max-[680px]:h-8 max-[680px]:w-9 max-[680px]:justify-center max-[680px]:px-0 tv:h-11 tv:px-4 tv:text-lg'}
+            type="button"
+            aria-label="Toggle fullscreen"
+            aria-pressed={isFullscreen}
+            title="Fullscreen"
+            onClick={() => void toggleFullscreen()}
+          >
+            <svg className={'h-[18px] w-[18px] shrink-0'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              {isFullscreen ? (
+                <path d="M8 3v5H3m13-5v5h5M3 16h5v5m13-5h-5v5" />
+              ) : (
+                <path d="M3 8V3h5m8 0h5v5M3 16v5h5m13-5v5h-5" />
+              )}
+            </svg>
+          </button>
+          {fullscreenError ? (
+            <span className={'text-xs text-[#f0cbd1]'} role="alert">{fullscreenError}</span>
+          ) : null}
         </div>
       </header>
 
