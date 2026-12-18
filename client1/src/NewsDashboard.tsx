@@ -295,17 +295,17 @@ function FeatureStory({
       />
       <div className={'pointer-events-none absolute inset-0 rounded-[inherit] bg-[linear-gradient(90deg,rgba(8,11,16,0.94)_0%,rgba(8,11,16,0.74)_44%,rgba(8,11,16,0.16)_100%),linear-gradient(0deg,rgba(8,11,16,0.68),transparent_62%)] max-[680px]:bg-[linear-gradient(0deg,rgba(8,11,16,0.96),rgba(8,11,16,0.38)_88%),linear-gradient(90deg,rgba(8,11,16,0.28),transparent)]'} />
       <div className={'space-starfield'} aria-hidden="true" />
+      <span className={'absolute right-[clamp(20px,1.8vw,32px)] top-[clamp(18px,1.8vw,32px)] z-[3] inline-flex items-center gap-2 rounded-full border border-[#7bb8ff]/30 bg-[#0b111c]/80 px-3 py-1 text-[clamp(12px,0.9vw,16px)] font-bold uppercase tracking-[0.12em] text-[#9bcaff] tv:right-8 tv:top-8 tv:text-[clamp(16px,1.1vw,22px)] max-[1200px]:hidden'}>
+        <span className={'h-2 w-2 rounded-full bg-[#2583f5] tv:h-3 tv:w-3'} aria-hidden="true" />
+        Featured story
+      </span>
       <div
-        className={'absolute right-[clamp(20px,1.8vw,32px)] top-[clamp(18px,1.8vw,32px)] z-[3] flex items-center gap-2 tv:right-8 tv:top-8'}
+        className={'absolute right-[clamp(20px,1.8vw,32px)] bottom-[clamp(18px,1.8vw,32px)] z-[3] flex items-center gap-2 tv:right-8 tv:bottom-8'}
         role="group"
         aria-label="Featured story controls"
       >
-        <span className={'inline-flex items-center gap-2 rounded-full border border-[#7bb8ff]/30 bg-[#0b111c]/80 px-3 py-1 text-[clamp(12px,0.9vw,16px)] font-bold uppercase tracking-[0.12em] text-[#9bcaff] tv:text-[clamp(16px,1.1vw,22px)] max-[1200px]:hidden'}>
-          <span className={'h-2 w-2 rounded-full bg-[#2583f5] tv:h-3 tv:w-3'} aria-hidden="true" />
-          Featured story
-        </span>
         <button
-          className={'grid h-11 w-11 place-items-center rounded-lg border border-white/15 bg-[#080b10]/80 text-white shadow-[0_4px_14px_rgba(0,0,0,0.32)] transition-colors hover:bg-[#1b2b42] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7bb8ff] disabled:cursor-not-allowed disabled:opacity-40 tv:h-[52px] tv:w-[52px]'}
+          className={'grid h-11 w-11 place-items-center rounded-lg border-[0.25px] border-white/15 bg-[#080b10]/80 text-white shadow-[0_4px_14px_rgba(0,0,0,0.32)] transition-colors hover:bg-[#1b2b42] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7bb8ff] disabled:cursor-not-allowed disabled:opacity-40 tv:h-[52px] tv:w-[52px]'}
           type="button"
           aria-label="Previous featured story"
           title="Previous featured story"
@@ -317,7 +317,7 @@ function FeatureStory({
           </svg>
         </button>
         <button
-          className={'grid h-11 w-11 place-items-center rounded-lg border border-white/15 bg-[#080b10]/80 text-white shadow-[0_4px_14px_rgba(0,0,0,0.32)] transition-colors hover:bg-[#1b2b42] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7bb8ff] tv:h-[52px] tv:w-[52px]'}
+          className={'grid h-11 w-11 place-items-center rounded-lg border-[0.25px] border-white/15 bg-[#080b10]/80 text-white shadow-[0_4px_14px_rgba(0,0,0,0.32)] transition-colors hover:bg-[#1b2b42] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7bb8ff] tv:h-[52px] tv:w-[52px]'}
           type="button"
           aria-label={isPaused ? 'Resume featured rotation' : 'Pause featured rotation'}
           title={isPaused ? 'Resume featured rotation' : 'Pause featured rotation'}
@@ -335,7 +335,7 @@ function FeatureStory({
           )}
         </button>
         <button
-          className={'grid h-11 w-11 place-items-center rounded-lg border border-white/15 bg-[#080b10]/80 text-white shadow-[0_4px_14px_rgba(0,0,0,0.32)] transition-colors hover:bg-[#1b2b42] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7bb8ff] disabled:cursor-not-allowed disabled:opacity-40 tv:h-[52px] tv:w-[52px]'}
+          className={'grid h-11 w-11 place-items-center rounded-lg border-[0.25px] border-white/15 bg-[#080b10]/80 text-white shadow-[0_4px_14px_rgba(0,0,0,0.32)] transition-colors hover:bg-[#1b2b42] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7bb8ff] disabled:cursor-not-allowed disabled:opacity-40 tv:h-[52px] tv:w-[52px]'}
           type="button"
           aria-label="Next featured story"
           title="Next featured story"
@@ -348,7 +348,7 @@ function FeatureStory({
         </button>
       </div>
       <a
-        className={'relative z-[1] col-start-1 row-start-1 flex max-h-full w-full max-w-[70%] min-h-0 min-w-0 flex-col items-start justify-end gap-[clamp(8px,1vh,14px)] p-[clamp(24px,1.8vw,32px)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-6px] focus-visible:outline-[#7bb8ff] max-[860px]:max-w-full max-[680px]:p-5 short:gap-2 tv:gap-[9px] tv:p-8'}
+        className={'relative z-[1] col-start-1 row-start-1 flex max-h-full w-full max-w-[70%] min-h-0 min-w-0 flex-col items-start justify-end gap-[clamp(8px,1vh,14px)] p-[clamp(24px,1.8vw,32px)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-6px] focus-visible:outline-[#7bb8ff] max-[860px]:max-w-full max-[860px]:pb-[88px] max-[680px]:p-5 max-[680px]:pb-[88px] short:gap-2 tv:gap-[9px] tv:p-8'}
         href={article.url}
         target="_blank"
         rel="noreferrer"
