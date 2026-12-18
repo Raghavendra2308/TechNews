@@ -19,7 +19,22 @@ export interface NewsPagination {
   hasNextPage: boolean
 }
 
+export interface NewsFacets {
+  categories: string[]
+  sources: string[]
+}
+
+export interface NewsTrendingArticle {
+  article: NewsArticle
+  sourceCoverage: number
+}
+
 export interface NewsApiResponse {
   articles: NewsArticle[]
   pagination: NewsPagination
+  featured: NewsArticle | null
+  featuredArticles?: NewsArticle[]
+  featuredPagination?: NewsPagination
+  facets?: NewsFacets
+  trending: NewsTrendingArticle[]
 }

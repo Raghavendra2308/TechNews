@@ -3,6 +3,8 @@ import { describe, it } from "node:test";
 import {
   deduplicateAndPaginateNews,
   deduplicateNewsEvents,
+  deduplicateNewsEventsWithCoverage,
+  rankNewsEventsByRecencyAndCoverage,
 } from "../src/services/newsDeduplication.service";
 
 const makeArticle = (
@@ -28,6 +30,51 @@ const makeArticle = (
 });
 
 describe("cross-source news event deduplication", () => {
+  it("groups exact stories when URL tracking parameters and host aliases differ", () => {
+    const original = makeArticle({
+      url: "https://www.news.example.test/story?id=42&utm_source=feed#top",
+    });
+    const canonicalDuplicate = makeArticle({
+      id: 2,
+      title: "An unrelated headline with no shared story wording",
+      description: "Different description text.",
+      url: "http://news.example.test/story/?id=42",
+      source: { name: "Publisher Two" },
+    });
+
+    const grouped = deduplicateNewsEvents([original, canonicalDuplicate]);
+
+    assert.equal(grouped.length, 1);
+    assert.equal(grouped[0].url, original.url);
+  });
+
+  it("reports distinct-source coverage for grouped events", () => {
+    const coverage = deduplicateNewsEventsWithCoverage([
+      makeArticle(),
+      makeArticle({
+        id: 2,
+        url: "https://news.example.test/openai-gpt-five",
+        source: { name: "Publisher Two" },
+      }),
+    ]);
+
+    assert.equal(coverage.length, 1);
+    assert.equal(coverage[0].sourceCoverage, 2);
+  });
+
+  it("groups duplicate RSS entries from one publisher without inflating coverage", () => {
+    const coverage = deduplicateNewsEventsWithCoverage([
+      makeArticle(),
+      makeArticle({
+        id: 2,
+        url: "https://news.example.test/openai-gpt-5-second-feed",
+      }),
+    ]);
+
+    assert.equal(coverage.length, 1);
+    assert.equal(coverage[0].sourceCoverage, 1);
+  });
+
   it("groups alternate headlines for one event and keeps the best representative", () => {
     const firstReport = makeArticle();
     const secondReport = makeArticle({
@@ -184,5 +231,105 @@ describe("cross-source news event deduplication", () => {
     assert.equal(secondPage.articles[0].id, 3);
     assert.notEqual(firstPage.articles[0].url, secondPage.articles[0].url);
     assert.equal(firstPage.articles[0].source.name, "Publisher Two");
+  });
+});
+
+describe("recency and source-coverage ranking", () => {
+  it("ranks recent multi-source coverage above single-source news and demotes stale items", () => {
+    const now = new Date("2026-12-17T12:00:00.000Z");
+    const freshSingleSource = makeArticle({
+      id: 10,
+      title: "Apple announces a new MacBook design",
+      publishedAt: new Date("2026-12-17T11:00:00.000Z"),
+      source: { name: "Publisher A" },
+    });
+    const recentMultiSource = makeArticle({
+      id: 20,
+      title: "Google launches a new Pixel smartphone",
+      publishedAt: new Date("2026-12-17T06:00:00.000Z"),
+      source: { name: "Publisher B" },
+    });
+    const staleMultiSource = makeArticle({
+      id: 30,
+      title: "Microsoft announces a new Surface laptop",
+      publishedAt: new Date("2026-12-14T12:00:00.000Z"),
+      source: { name: "Publisher C" },
+    });
+
+    const ranked = rankNewsEventsByRecencyAndCoverage(
+      [
+        { article: freshSingleSource, sourceCoverage: 1 },
+        { article: recentMultiSource, sourceCoverage: 4 },
+        { article: staleMultiSource, sourceCoverage: 4 },
+      ],
+      now,
+    );
+
+    assert.deepEqual(
+      ranked.map(({ article }) => article.id),
+      [recentMultiSource.id, freshSingleSource.id, staleMultiSource.id],
+    );
+  });
+
+  it("prefers events with three-source coverage over two-source events at equal recency", () => {
+    const publishedAt = new Date("2026-12-17T11:00:00.000Z");
+    const twoSources = makeArticle({
+      id: 40,
+      title: "Google announces a new Pixel phone",
+      publishedAt,
+      source: { name: "Publisher A" },
+    });
+    const threeSources = makeArticle({
+      id: 41,
+      title: "Apple announces a new MacBook design",
+      publishedAt,
+      source: { name: "Publisher B" },
+    });
+
+    const ranked = rankNewsEventsByRecencyAndCoverage(
+      [
+        { article: twoSources, sourceCoverage: 2 },
+        { article: threeSources, sourceCoverage: 3 },
+      ],
+      publishedAt,
+    );
+
+    assert.deepEqual(
+      ranked.map(({ article }) => article.id),
+      [threeSources.id, twoSources.id],
+    );
+  });
+
+  it("ranks grouped events using their newest report, not an older representative", () => {
+    const now = new Date("2026-12-17T12:00:00.000Z");
+    const olderRepresentative = makeArticle({
+      id: 50,
+      title: "Google announces a new Pixel phone",
+      publishedAt: new Date("2026-12-15T12:00:00.000Z"),
+      source: { name: "Publisher A" },
+    });
+    const newerEvent = makeArticle({
+      id: 51,
+      title: "Apple announces a new MacBook design",
+      publishedAt: new Date("2026-12-17T10:30:00.000Z"),
+      source: { name: "Publisher B" },
+    });
+
+    const ranked = rankNewsEventsByRecencyAndCoverage(
+      [
+        {
+          article: olderRepresentative,
+          sourceCoverage: 3,
+          latestPublishedAt: new Date("2026-12-17T11:00:00.000Z"),
+        },
+        { article: newerEvent, sourceCoverage: 3 },
+      ],
+      now,
+    );
+
+    assert.deepEqual(
+      ranked.map(({ article }) => article.id),
+      [olderRepresentative.id, newerEvent.id],
+    );
   });
 });

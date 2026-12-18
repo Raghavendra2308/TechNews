@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
+const DEFAULT_FEATURED_PAGE = 1;
 const MAX_LIMIT = 100;
 const INVALID_PAGINATION_MESSAGE =
   `page and limit must be positive integers, and limit must not exceed ${MAX_LIMIT}`;
@@ -45,16 +46,28 @@ export const newsQuerySchema = z
         INVALID_PAGINATION_MESSAGE,
       ),
     ),
+    featuredPage: z.preprocess(
+      (value) =>
+        value === undefined ? String(DEFAULT_FEATURED_PAGE) : value,
+      positiveInteger,
+    ),
     category: optionalQueryString,
     source: optionalQueryString,
     search: searchQuery,
   })
-  .superRefine(({ page, limit }, context) => {
+  .superRefine(({ page, limit, featuredPage }, context) => {
     if (!Number.isSafeInteger((page - 1) * limit)) {
       context.addIssue({
         code: "custom",
         path: ["page"],
         message: "Requested page is too large",
+      });
+    }
+    if (!Number.isSafeInteger((featuredPage - 1) * DEFAULT_LIMIT)) {
+      context.addIssue({
+        code: "custom",
+        path: ["featuredPage"],
+        message: "Requested featured page is too large",
       });
     }
   });

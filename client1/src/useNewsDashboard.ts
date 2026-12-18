@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { API_BASE_URL, fetchAllNews, type NewsFilters } from './newsApi'
-import type { NewsArticle } from './news.types'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  API_BASE_URL,
+  DASHBOARD_PAGE_SIZE,
+  fetchNewsPage,
+  type NewsFilters,
+} from './newsApi'
+import { normalizeFeaturedArticleUrl } from './featuredRotation'
 
 const getInterval = (value: string | undefined, fallback: number): number => {
   const interval = Number(value)
@@ -12,26 +17,60 @@ const REFRESH_INTERVAL_MS = getInterval(
   import.meta.env.VITE_NEWS_REFRESH_INTERVAL_MS,
   5 * 60_000,
 )
-const ROTATION_INTERVAL_MS = getInterval(
-  import.meta.env.VITE_FEATURE_ROTATION_INTERVAL_MS,
-  20_000,
-)
-
 export const useNewsDashboard = (filters: NewsFilters) => {
   const queryClient = useQueryClient()
-  const query = useQuery({
+  const [newsUpdateVersion, setNewsUpdateVersion] = useState(0)
+  const query = useInfiniteQuery({
     queryKey: ['news', 'dashboard', filters],
-    queryFn: () => fetchAllNews(filters),
-    refetchInterval: REFRESH_INTERVAL_MS,
+    queryFn: ({ pageParam, signal }) =>
+      fetchNewsPage(pageParam, filters, signal, DASHBOARD_PAGE_SIZE),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) =>
+      lastPage.pagination.hasNextPage
+        ? lastPage.pagination.page + 1
+        : undefined,
+    staleTime: 60_000,
+    refetchInterval: (currentQuery) =>
+      currentQuery.state.data?.pages.length === 1
+        ? REFRESH_INTERVAL_MS
+        : false,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
     retry: 1,
   })
+  const featuredQuery = useInfiniteQuery({
+    queryKey: ['news', 'featured', filters],
+    queryFn: ({ pageParam, signal }) =>
+      fetchNewsPage(1, filters, signal, DASHBOARD_PAGE_SIZE, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) =>
+      lastPage.featuredPagination?.hasNextPage
+        ? lastPage.featuredPagination.page + 1
+        : undefined,
+    staleTime: 60_000,
+    refetchInterval: (currentQuery) =>
+      currentQuery.state.data?.pages.length === 1
+        ? REFRESH_INTERVAL_MS
+        : false,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  })
+  const fetchNextFeaturedPage = useCallback(
+    () => featuredQuery.fetchNextPage(),
+    [featuredQuery.fetchNextPage],
+  )
+  const refetchFeatured = useCallback(
+    () => featuredQuery.refetch(),
+    [featuredQuery.refetch],
+  )
 
   useEffect(() => {
     const eventSource = new EventSource(`${API_BASE_URL}/news/events`)
     const handleNewsUpdate = () => {
+      setNewsUpdateVersion((version) => version + 1)
       void queryClient.invalidateQueries({ queryKey: ['news', 'dashboard'] })
+      void queryClient.invalidateQueries({ queryKey: ['news', 'featured'] })
     }
 
     eventSource.addEventListener('news-updated', handleNewsUpdate)
@@ -41,91 +80,50 @@ export const useNewsDashboard = (filters: NewsFilters) => {
     }
   }, [queryClient])
 
-  const [articles, setArticles] = useState<NewsArticle[]>([])
-  const [activeArticleId, setActiveArticleId] = useState<number | null>(null)
-  const [isRotationPaused, setIsRotationPaused] = useState(false)
-  const [isPageVisible, setIsPageVisible] = useState(
-    () => document.visibilityState === 'visible',
+  const articles = useMemo(
+    () => query.data?.pages.flatMap(({ articles: pageArticles }) => pageArticles) ?? [],
+    [query.data],
   )
-  const articlesRef = useRef(articles)
-  const activePositionRef = useRef(0)
+  const firstPage = query.data?.pages[0]
+  const featuredArticles = useMemo(
+    () => {
+      const seenIds = new Set<number>()
+      const seenUrls = new Set<string>()
+      const articles = featuredQuery.data?.pages.flatMap(
+        ({ featuredArticles: pageArticles }) => pageArticles ?? [],
+      ) ?? []
 
-  useEffect(() => {
-    const updateVisibility = () =>
-      setIsPageVisible(document.visibilityState === 'visible')
-
-    document.addEventListener('visibilitychange', updateVisibility)
-    return () => document.removeEventListener('visibilitychange', updateVisibility)
-  }, [])
-
-  useEffect(() => {
-    if (!query.data) {
-      return
-    }
-
-    const nextArticles = query.data
-    articlesRef.current = nextArticles
-    setArticles(nextArticles)
-    setActiveArticleId((currentId) => {
-      if (currentId !== null && nextArticles.some(({ id }) => id === currentId)) {
-        return currentId
-      }
-
-      const nextPosition = Math.min(
-        activePositionRef.current,
-        Math.max(0, nextArticles.length - 1),
-      )
-      return nextArticles[nextPosition]?.id ?? null
-    })
-  }, [query.data])
-
-  useEffect(() => {
-    if (isRotationPaused || !isPageVisible) {
-      return
-    }
-
-    const timer = window.setInterval(() => {
-      const currentArticles = articlesRef.current
-      if (currentArticles.length < 2) {
-        return
-      }
-
-      setActiveArticleId((currentId) => {
-        const currentPosition = currentArticles.findIndex(
-          ({ id }) => id === currentId,
-        )
-        const nextPosition =
-          currentPosition < 0
-            ? activePositionRef.current % currentArticles.length
-            : (currentPosition + 1) % currentArticles.length
-
-        activePositionRef.current = nextPosition
-        return currentArticles[nextPosition].id
+      return articles.filter(({ id, url }) => {
+        if (seenIds.has(id)) return false
+        const normalizedUrl = normalizeFeaturedArticleUrl(url)
+        if (normalizedUrl !== null && seenUrls.has(normalizedUrl)) return false
+        seenIds.add(id)
+        if (normalizedUrl !== null) seenUrls.add(normalizedUrl)
+        return true
       })
-    }, ROTATION_INTERVAL_MS)
-
-    return () => window.clearInterval(timer)
-  }, [isPageVisible, isRotationPaused])
-
-  useEffect(() => {
-    const position = articles.findIndex(({ id }) => id === activeArticleId)
-    if (position >= 0) {
-      activePositionRef.current = position
-    }
-  }, [activeArticleId, articles])
-
-  const activeIndex = articles.findIndex(
-    ({ id }) => id === activeArticleId,
+    },
+    [featuredQuery.data],
   )
 
   return {
     ...query,
+    isPending: query.isPending || featuredQuery.isPending,
+    isError: query.isError || featuredQuery.isError,
+    isFetchNextPageError:
+      query.isFetchNextPageError || featuredQuery.isFetchNextPageError,
+    error: query.error ?? featuredQuery.error,
+    refetch: () => Promise.all([query.refetch(), featuredQuery.refetch()]),
     articles,
-    activeIndex: Math.max(0, activeIndex),
-    isRotationPaused,
-    toggleRotation: () => setIsRotationPaused((paused) => !paused),
-    lastUpdated: query.dataUpdatedAt
-      ? new Date(query.dataUpdatedAt)
+    featuredArticles,
+    newsUpdateVersion,
+    hasNextFeaturedPage: featuredQuery.hasNextPage ?? false,
+    isFetchingFeaturedNextPage: featuredQuery.isFetchingNextPage,
+    hasFeaturedNextPageError: featuredQuery.isFetchNextPageError,
+    fetchNextFeaturedPage,
+    refetchFeatured,
+    trendingArticles: firstPage?.trending ?? [],
+    lastUpdated: Math.max(query.dataUpdatedAt, featuredQuery.dataUpdatedAt)
+      ? new Date(Math.max(query.dataUpdatedAt, featuredQuery.dataUpdatedAt))
       : undefined,
   }
 }

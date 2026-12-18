@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   categorizeNews,
+  isTechnologyNews,
   isTechRelatedCategory,
 } from "../src/services/newsCategory.service";
 
@@ -40,5 +41,26 @@ describe("news categorization", () => {
     assert.equal(category, "General");
     assert.equal(isTechRelatedCategory(category), false);
     assert.equal(isTechRelatedCategory("Software & Platforms"), true);
+  });
+
+  it("keeps technology stories involving business or policy and rejects unrelated news", () => {
+    assert.equal(
+      isTechnologyNews(
+        "OpenAI faces a new copyright lawsuit over its AI training data",
+        "The case could affect how artificial intelligence companies train models.",
+      ),
+      true,
+    );
+    assert.equal(
+      isTechnologyNews(
+        "Local council changes regulations for neighborhood restaurants",
+        "The council also appoints a new chief executive.",
+      ),
+      false,
+    );
+    assert.equal(
+      categorizeNews("Zoom adds screen sharing controls", null),
+      "Technology News",
+    );
   });
 });

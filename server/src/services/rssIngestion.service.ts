@@ -1,5 +1,6 @@
 import { findNewsSourceId, insertNewsArticles } from '../models/news.model';
 import type { Article } from '../types/article.types';
+import { invalidateNewsQueryCache } from './newsQuery.service';
 
 export const persistRssArticles = async (
   sourceName: string,
@@ -13,6 +14,9 @@ export const persistRssArticles = async (
 
   const validArticles = articles.filter((article) => article.url.trim());
   const insertedCount = await insertNewsArticles(sourceId, validArticles);
+  if (insertedCount > 0) {
+    invalidateNewsQueryCache();
+  }
 
   const skippedDuplicateCount = validArticles.length - insertedCount;
   console.log(

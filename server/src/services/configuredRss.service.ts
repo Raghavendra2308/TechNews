@@ -3,6 +3,7 @@ import type { Article } from '../types/article.types';
 import { newsSources } from '../config/newsSources';
 import { categorizeNews, isTechRelatedCategory } from './newsCategory.service';
 import { persistRssArticles } from './rssIngestion.service';
+import { getNewsDateWindow } from './newsSections.service';
 
 type MediaFields = {
   media?: {
@@ -16,8 +17,6 @@ type MediaFields = {
     };
   };
 };
-
-const RETENTION_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 const parser = new Parser<{}, MediaFields>({
   timeout: 15_000,
@@ -75,11 +74,15 @@ export const fetchConfiguredRssSource = async (
       };
     });
 
-    const retentionCutoff = Date.now() - RETENTION_WINDOW_MS;
+    const dateWindow = getNewsDateWindow();
     const retainedArticles = articles.filter(
       ({ publishedAt, category }) =>
-        publishedAt.getTime() >= retentionCutoff &&
+        publishedAt.getTime() >= dateWindow.recentStart.getTime() &&
+        publishedAt.getTime() <= dateWindow.now.getTime() &&
         isTechRelatedCategory(category),
+    );
+    console.info(
+      `${sourceName} RSS filtering: retained=${retainedArticles.length}, excluded=${articles.length - retainedArticles.length}, windowStart=${dateWindow.recentStart.toISOString()}, windowEnd=${dateWindow.now.toISOString()}.`,
     );
 
     await persistRssArticles(

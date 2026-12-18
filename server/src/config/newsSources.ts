@@ -5,7 +5,9 @@ export const newsSources = [
     feedUrl: 'https://feeds.arstechnica.com/arstechnica/index',
     sourceType: 'RSS',
   },
+
   {
+    
     name: 'The Verge',
     websiteUrl: 'https://www.theverge.com',
     feedUrl: 'https://www.theverge.com/rss/index.xml',

@@ -11,6 +11,7 @@ describe("news query validation", () => {
 
     assert.equal(result.page, 1);
     assert.equal(result.limit, 10);
+    assert.equal(result.featuredPage, 1);
     assert.equal(result.category, undefined);
     assert.equal(result.search, undefined);
   });
@@ -19,6 +20,7 @@ describe("news query validation", () => {
     const result = newsQuerySchema.parse({
       page: "2",
       limit: "25",
+      featuredPage: "3",
       category: "  AI  ",
       source: " BBC ",
       search: " OpenAI  launches ",
@@ -27,6 +29,7 @@ describe("news query validation", () => {
     assert.deepEqual(result, {
       page: 2,
       limit: 25,
+      featuredPage: 3,
       category: "AI",
       source: "BBC",
       search: "OpenAI  launches",
@@ -40,6 +43,8 @@ describe("news query validation", () => {
       { page: ["1", "2"] },
       { limit: "101" },
       { page: "9007199254740991", limit: "100" },
+      { featuredPage: "0" },
+      { featuredPage: "9007199254740991" },
     ]) {
       assert.equal(newsQuerySchema.safeParse(query).success, false);
     }

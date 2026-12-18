@@ -1,201 +1,79 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNewsDashboard } from './useNewsDashboard'
 import type { NewsFilters } from './newsApi'
-import type { NewsArticle } from './news.types'
+import type { NewsArticle, NewsTrendingArticle } from './news.types'
+import { FeaturedRotationHistory } from './featuredRotation'
 
 const LATEST_PAGE_SIZE = 3
+const TWO_LATEST_PAGE_SIZE = 2
+const SINGLE_LATEST_PAGE_SIZE = 1
+const SINGLE_CARD_MEDIA_QUERY = '(min-width: 1101px), (max-width: 680px)'
+const TWO_CARD_MEDIA_QUERY = '(min-width: 681px) and (max-width: 1100px)'
+const TRENDING_ROTATION_INTERVAL_MS = 10_000
+const FEATURED_ROTATION_INTERVAL_MS = TRENDING_ROTATION_INTERVAL_MS
+const TRENDING_TRANSITION_MS = 180
+const LIVE_TICKER_ARTICLE_LIMIT = 8
 const configuredLatestInterval = Number(import.meta.env.VITE_LATEST_ROTATION_INTERVAL_MS)
 const LATEST_ROTATION_INTERVAL_MS =
   Number.isFinite(configuredLatestInterval) && configuredLatestInterval >= 1_000
     ? configuredLatestInterval
     : 15_000
+const LOCAL_DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+})
+const LOCAL_TIME_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric',
+  minute: '2-digit',
+})
 
 const CATEGORY_LABELS: Record<string, string> = {
+  'Artificial Intelligence': 'AI & ML',
+  'Cloud & Data Centers': 'Cloud',
+  'Electric Vehicles & Automotive Tech': 'EVs',
+  'Fintech & Digital Payments': 'FinTech',
+  'Gadgets & Cybersecurity': 'Cybersecurity',
+  'Robotics & Automation': 'Robotics',
+  'Semiconductors & Chips': 'Chips',
+  'Space Technology': 'Space & Science',
   'Tech Business & Industry': 'Tech Business',
   'Software & Platforms': 'Software',
-  'Gadgets & Cybersecurity': 'Cybersecurity & Gadgets',
   'Gadgets &Consumer Electronics': 'Gadgets',
-  'Emerging Technology & Research': 'Science & Innovation',
+  'Technology Policy & Regulations': 'Tech Policy',
+  'Telecommunications & Networks': 'Telecom',
 }
 
 const getCategoryLabel = (category: string) =>
   CATEGORY_LABELS[category] ?? category
 
-const ui = {
-  dashboard:
-    'relative mx-auto grid h-[100dvh] min-h-screen w-full max-w-[2560px] grid-rows-[auto_auto_minmax(min-content,1fr)_auto_minmax(min-content,0.69fr)_auto] gap-[clamp(12px,1.25vh,18px)] overflow-visible px-[clamp(22px,2.4vw,46px)] py-[clamp(16px,1.8vh,24px)] max-[1100px]:h-auto max-[1100px]:grid-rows-[auto_auto_auto_auto_auto] max-[680px]:gap-[14px] max-[680px]:p-[14px] tv:h-[100dvh] tv:min-h-0 tv:max-h-[100dvh] tv:grid-rows-[52px_52px_minmax(0,1.18fr)_46px_minmax(240px,0.7fr)_16px] tv:gap-[10px] tv:overflow-hidden tv:px-[34px] tv:pt-4 tv:pb-3',
-  masthead:
-    'sticky top-0 z-20 row-start-1 flex min-h-[52px] items-center justify-between gap-6 bg-[#030712] max-[1100px]:static max-[1100px]:row-auto max-[1100px]:grid max-[1100px]:grid-cols-[minmax(0,1fr)_auto] max-[1100px]:grid-rows-[auto_auto] max-[1100px]:gap-y-[10px] max-[680px]:grid-cols-[minmax(0,1fr)_auto] tv:min-h-0 tv:gap-[18px]',
-  brand:
-    'flex min-w-0 items-center gap-[clamp(10px,1vw,20px)] whitespace-nowrap max-[1100px]:gap-2 max-[680px]:gap-[6px] tv:gap-3',
-  companyLogo:
-    'h-[clamp(40px,3vw,56px)] w-auto shrink-0 object-contain max-[680px]:h-10 tv:h-[60px]',
-  brandDivider:
-    'h-8 w-px bg-[rgba(167,193,229,0.35)] max-[1100px]:hidden',
-  brandName:
-    'text-[clamp(25px,2.5vw,46px)] font-[850] tracking-[-0.06em] max-[680px]:text-[22px] tv:text-[40px]',
-  brandAccent: 'text-[#08bdea]',
-  headerFilters:
-    'mx-auto flex min-w-[220px] max-w-[520px] flex-[1_1_390px] items-center gap-[10px] max-[1100px]:col-span-full max-[1100px]:row-start-2 max-[1100px]:m-0 max-[1100px]:w-full max-[1100px]:max-w-none max-[680px]:h-[42px] max-[680px]:gap-[7px] tv:max-w-[460px] tv:basis-[320px]',
-  searchControl:
-    'flex h-11 min-w-0 flex-1 items-center gap-[9px] rounded-xl border border-[#263952] bg-[rgba(8,17,33,0.88)] px-3 text-[#a7bdd9] max-[680px]:h-[42px] max-[680px]:px-[9px] tv:h-10',
-  searchGlyph: 'text-2xl leading-none text-[#22caff]',
-  searchInput:
-    'w-full min-w-0 border-0 bg-transparent text-[clamp(13px,0.9vw,17px)] text-[#f5f8ff] outline-none placeholder:text-[#91a1b9] max-[680px]:text-sm',
-  clearSearch:
-    'border-0 bg-transparent text-[23px] text-[#bdcbe0]',
-  sourceControl:
-    'flex h-11 shrink-0 items-center rounded-xl border border-[#263952] bg-[rgba(8,17,33,0.88)] px-[10px] text-[#a7bdd9] tv:h-10 max-[680px]:h-[42px] max-[680px]:px-2',
-  sourceSelect:
-    'max-w-[clamp(100px,10vw,175px)] border-0 bg-transparent text-[clamp(12px,0.86vw,16px)] text-[#f1f6ff] outline-none [&>option]:bg-[#07101f] [&>option]:text-[#f1f6ff] max-[680px]:max-w-28 max-[680px]:text-xs',
-  liveClock:
-    'flex shrink-0 items-center gap-[clamp(12px,1.6vw,30px)] max-[1100px]:gap-[10px] max-[680px]:gap-2 tv:gap-[18px]',
-  liveBadge:
-    'inline-flex items-center gap-[10px] whitespace-nowrap rounded-[9px] bg-[linear-gradient(110deg,#ed101b,#d50035)] px-4 py-2 text-[clamp(13px,1.2vw,22px)] font-[850] shadow-[0_0_20px_rgba(255,0,52,0.25)] max-[680px]:px-[9px] max-[680px]:py-[7px] max-[680px]:text-[10px] tv:px-3 tv:py-[7px] tv:text-[17px]',
-  liveBadgeError: 'bg-[#a51930]',
-  liveDot:
-    'h-[10px] w-[10px] rounded-full bg-white shadow-[0_0_8px_white] max-[680px]:h-[7px] max-[680px]:w-[7px]',
-  clockDivider:
-    'h-8 w-px bg-[rgba(167,193,229,0.35)] max-[680px]:hidden',
-  firstClockDivider: 'max-[1100px]:hidden',
-  dateLabel:
-    'whitespace-nowrap text-[clamp(15px,1.45vw,27px)] font-[650] text-[#edf4ff] max-[680px]:hidden tv:text-xl',
-  timeLabel:
-    'min-w-[6.4ch] whitespace-nowrap text-[clamp(21px,2.15vw,40px)] font-[780] text-[#f8fbff] max-[680px]:min-w-0 max-[680px]:text-base tv:text-[30px]',
-  categoryStrip:
-    'row-start-2 flex min-w-0 items-center gap-2 max-[1100px]:row-auto max-[680px]:-mx-[14px] max-[680px]:px-1',
-  categoryNav:
-    'flex min-h-[60px] min-w-0 flex-1 items-center gap-[clamp(10px,1.1vw,22px)] overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-[1100px]:min-h-[52px] max-[680px]:px-0 tv:min-h-0 tv:gap-3',
-  categoryScroll:
-    'h-11 w-10 shrink-0 rounded-xl border border-[#23344c] bg-[#101a2b] text-[30px] leading-[0.8] text-[#ddecff] max-[1100px]:h-10 max-[1100px]:w-[35px] tv:h-[42px] tv:w-[38px]',
-  categoryButton:
-    'flex min-h-[54px] shrink-0 items-center justify-center gap-[clamp(8px,0.8vw,15px)] whitespace-nowrap rounded-[20px] border border-[#23344c] bg-[rgba(5,12,26,0.78)] px-[clamp(16px,1.55vw,30px)] text-[clamp(14px,1.32vw,24px)] font-bold text-[#f0f5fc] transition-[border-color,background-color,box-shadow] duration-[180ms] hover:border-[#168dff] hover:bg-[rgba(11,43,82,0.72)] [&>span]:text-[1.18em] [&>span]:text-[#e4f6ff] max-[1100px]:min-h-11 max-[1100px]:rounded-[14px] max-[1100px]:px-[14px] tv:min-h-[46px] tv:px-[19px] tv:text-[19px]',
-  categorySelected:
-    'border-[#13d5ff] bg-[linear-gradient(115deg,#0766ff,#1346e9)] shadow-[0_0_9px_#009dff,0_0_25px_rgba(0,127,255,0.5),inset_0_0_14px_rgba(83,227,255,0.24)]',
-  refreshButton:
-    'ml-auto flex h-[49px] w-[49px] shrink-0 items-center justify-center rounded-[15px] border border-[#23344c] bg-[#101a2b] text-[26px] text-[#eaf5ff] disabled:cursor-wait disabled:opacity-[0.65] tv:h-[42px] tv:w-[42px]',
-  refreshGlyph: 'inline-block',
-  refreshSpinning: 'animate-refresh-spin',
-  featureLayout:
-    'row-start-3 flex min-h-[520px] items-stretch gap-[clamp(18px,2vw,38px)] max-[1100px]:row-auto max-[1100px]:min-h-[530px] min-[681px]:max-[860px]:min-h-0 min-[681px]:max-[860px]:flex-col max-[680px]:min-h-0 max-[680px]:flex-col max-[680px]:items-stretch short:min-h-[clamp(360px,58vh,480px)] tv:min-h-0 tv:gap-6',
-  featureCard:
-    'relative grid min-h-min flex-[1_1_70%] min-w-0 overflow-hidden rounded-[clamp(17px,1.4vw,27px)] border-2 border-transparent bg-[linear-gradient(#07101f,#07101f)_padding-box,linear-gradient(130deg,#00c9ff_0%,#0072ff_62%,#4650ff_100%)_border-box] shadow-[0_0_12px_rgba(0,149,255,0.22)] min-[681px]:max-[860px]:min-h-[410px] min-[681px]:max-[860px]:flex-none max-[680px]:min-h-[360px] max-[680px]:flex-none tv:min-h-0',
-  articleImage:
-    'overflow-hidden bg-[radial-gradient(circle_at_72%_34%,rgba(0,203,255,0.38),transparent_24%),linear-gradient(135deg,#102b56,#07101e_56%,#162459)] after:absolute after:inset-0 after:bg-[linear-gradient(135deg,transparent_40%,rgba(2,8,24,0.42))] after:content-[""]',
-  articleImageImg: 'block h-full w-full object-cover',
-  imageFallback:
-    'absolute inset-0 grid place-items-center text-[clamp(45px,8vw,150px)] font-black tracking-[-0.1em] text-[rgba(55,206,255,0.55)]',
-  featureImage: 'absolute inset-0 rounded-[inherit]',
-  chipArt:
-    'absolute left-1/2 top-[clamp(8px,1.2vw,16px)] h-auto w-[clamp(54px,7vw,124px)] -translate-x-1/2 opacity-[0.26] drop-shadow-[0_0_12px_rgba(0,190,255,0.28)] max-[680px]:top-[6px] max-[680px]:w-12 max-[680px]:opacity-20',
-  featureChipArt:
-    'left-auto right-[5%] top-1/2 w-[clamp(120px,13vw,230px)] -translate-y-1/2 opacity-[0.36] max-[680px]:right-[6%] max-[680px]:top-1/2 max-[680px]:w-[72px] max-[680px]:-translate-y-1/2 max-[680px]:opacity-[0.16]',
-  featureShade:
-    'pointer-events-none absolute inset-0 rounded-[inherit] bg-[linear-gradient(90deg,rgba(2,8,20,0.96)_0%,rgba(2,8,20,0.81)_39%,rgba(2,8,20,0.2)_76%,rgba(2,8,20,0.08)_100%),linear-gradient(0deg,rgba(2,8,20,0.82),transparent_54%)] max-[680px]:bg-[linear-gradient(0deg,rgba(2,8,20,0.98),rgba(2,8,20,0.38)_86%),linear-gradient(90deg,rgba(2,8,20,0.3),transparent)]',
-  featureContent:
-    'relative z-[1] col-start-1 row-start-1 flex min-w-0 flex-col items-start justify-end gap-[clamp(10px,1.1vh,16px)] p-[clamp(24px,3vw,58px)] tv:gap-[10px] tv:p-[34px]',
-  featureKicker:
-    'inline-flex -skew-x-[9deg] items-center gap-[9px] bg-[linear-gradient(105deg,#00b8ed,#075cf4_82%)] px-[15px] py-2 text-[clamp(13px,1.3vw,24px)] font-[850] italic text-white tv:px-3 tv:py-[6px] tv:text-lg',
-  featureMark: 'w-[5px] self-stretch bg-white',
-  featureCategory:
-    'max-w-full [overflow-wrap:anywhere] text-[clamp(13px,1.25vw,23px)] font-extrabold uppercase tracking-[0.11em] text-[#38e4ff] tv:text-lg',
-  featureTitle:
-    'm-0 min-w-0 max-w-[76%] [overflow-wrap:anywhere] text-[clamp(34px,3.45vw,66px)] font-[830] leading-[1.08] tracking-[-0.045em] text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.45)] max-[680px]:max-w-full max-[680px]:text-[clamp(30px,8vw,43px)] tv:text-[clamp(42px,3vw,58px)] tv:leading-[1.06]',
-  articleMeta:
-    'flex min-w-0 max-w-full flex-wrap items-center gap-3 text-[clamp(12px,1.08vw,20px)] font-[540] text-[#cad7e8] tv:gap-[9px] tv:text-[15px]',
-  metaSource:
-    'max-w-full [overflow-wrap:anywhere] font-bold text-[#f5f8fc]',
-  metaDivider:
-    'h-[1.05em] w-px shrink-0 bg-[rgba(181,207,240,0.45)]',
-  metaTime: 'whitespace-nowrap',
-  trendingPanel:
-    'relative grid min-h-min flex-[0_0_29%] grid-rows-[auto_minmax(0,1fr)] rounded-[clamp(17px,1.4vw,27px)] border-2 border-transparent bg-[linear-gradient(155deg,rgba(48,18,111,0.78)_0%,rgba(8,14,31,0.98)_50%,rgba(4,16,29,0.98)_100%)_padding-box,linear-gradient(145deg,#ae38ff,#5863ff_52%,#16b6ff)_border-box] p-[clamp(16px,1vw,20px)] shadow-[0_0_19px_rgba(115,44,255,0.24)] max-[1100px]:min-h-min max-[1100px]:basis-[34%] min-[681px]:max-[860px]:min-h-min min-[681px]:max-[860px]:flex-none max-[680px]:min-h-min max-[680px]:flex-none short:min-h-0 tv:grid-rows-[auto_minmax(0,1fr)] tv:px-[18px] tv:py-4',
-  trendingHeading:
-    'flex shrink-0 items-center gap-[13px] pb-[clamp(12px,1.5vh,20px)] tv:gap-[10px] tv:pb-[10px]',
-  flame:
-    'text-[clamp(28px,2.8vw,52px)] text-[#ff6a30] [filter:drop-shadow(0_0_12px_rgba(255,103,44,0.58))] tv:text-[38px]',
-  trendingTitle:
-    'm-0 text-[clamp(22px,2.1vw,40px)] font-[820] tracking-[-0.035em] tv:text-[30px]',
-  trendingSubtitle:
-    'mt-[5px] mb-0 text-[clamp(10px,0.84vw,16px)] text-[#b7c1d3] tv:mt-[2px] tv:text-[13px]',
-  trendingList:
-    'grid min-h-0 grid-rows-[minmax(0,1fr)] list-none m-0 p-0',
-  trendItem:
-    'hidden min-w-0 border-t border-[rgba(183,197,227,0.29)]',
-  trendItemActive:
-    'col-start-1 row-start-1 grid min-h-0 min-w-0 border-t border-[rgba(183,197,227,0.29)] animate-trend-enter',
-  trendLink:
-    'grid min-h-0 min-w-0 grid-cols-[clamp(35px,3.3vw,62px)_minmax(0,1fr)] items-center gap-[clamp(12px,1vw,20px)] px-[2px] py-[10px] tv:grid-cols-[48px_minmax(0,1fr)] tv:gap-[14px] tv:py-2',
-  trendRank:
-    'grid h-[clamp(35px,3.3vw,62px)] w-[clamp(35px,3.3vw,62px)] shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#9e24f4,#3925d9)] text-[clamp(17px,1.65vw,31px)] font-[850] shadow-[0_0_18px_rgba(122,34,238,0.38)] tv:h-12 tv:w-12 tv:text-2xl',
-  trendCopy:
-    'grid min-w-0 gap-[6px] tv:gap-[10px]',
-  trendTitleText:
-    'line-clamp-3 min-w-0 [overflow-wrap:anywhere] text-[clamp(14px,1.2vw,23px)] font-bold leading-[1.18] tv:text-[28px] tv:leading-[1.12] max-[680px]:text-[15px]',
-  trendDescription:
-    'line-clamp-4 min-w-0 [overflow-wrap:anywhere] text-[clamp(12px,0.95vw,18px)] leading-[1.35] text-[#c4d2e6] tv:text-lg tv:leading-[1.3] max-[680px]:text-sm',
-  trendMeta: 'text-[clamp(10px,0.85vw,16px)] tv:text-[15px]',
-  panelEmpty:
-    'm-auto text-[clamp(14px,1vw,19px)] text-[#a7b3c8]',
-  latestEmpty:
-    'm-auto text-[clamp(14px,1vw,19px)] text-[#a7b3c8]',
-  latestSection:
-    'contents max-[1100px]:grid max-[1100px]:gap-[14px]',
-  latestHeading:
-    'row-start-4 flex min-w-0 items-center gap-5 after:h-[2px] after:flex-1 after:bg-[linear-gradient(90deg,#00aaff,rgba(0,95,235,0.46))] after:content-[""] max-[1100px]:row-auto max-[680px]:gap-1 max-[680px]:after:hidden',
-  latestCardTitle:
-    'flex shrink-0 items-center gap-[14px] max-[680px]:gap-[6px] tv:gap-[10px]',
-  latestGlyph:
-    'text-[clamp(28px,2.4vw,46px)] leading-none text-[#08abff] [text-shadow:0_0_15px_rgba(0,166,255,0.65)] tv:text-[38px]',
-  latestHeadingText:
-    'm-0 whitespace-nowrap text-[clamp(23px,2.15vw,40px)] font-[820] tracking-[-0.04em] max-[680px]:text-[19px] tv:text-[34px]',
-  latestControls:
-    'ml-auto flex shrink-0 items-center gap-[9px] max-[680px]:gap-[5px] tv:gap-[7px]',
-  pageCount:
-    'mr-[5px] text-[clamp(13px,1.15vw,21px)] font-[650] max-[680px]:mr-px max-[680px]:text-[11px] tv:text-[17px]',
-  pageCountDivider: 'text-[#8593a9]',
-  pageButton:
-    'h-[clamp(34px,2.9vw,54px)] w-[clamp(34px,2.9vw,54px)] rounded-[14px] border border-[#1c2a40] bg-[#121b2b] text-[clamp(26px,2.5vw,48px)] leading-[0.8] text-[#eaf5ff] disabled:cursor-default disabled:opacity-[0.45] max-[680px]:h-[30px] max-[680px]:w-[30px] max-[680px]:rounded-[9px] max-[680px]:text-[25px] tv:h-10 tv:w-10 tv:rounded-[11px] tv:text-[34px]',
-  nextPageButton:
-    'border-[#13c5ff] bg-[linear-gradient(135deg,#06c5ff,#086dff)] shadow-[0_0_16px_rgba(0,149,255,0.3)]',
-  latestGrid:
-    'row-start-5 grid min-h-min grid-cols-3 auto-rows-fr gap-[clamp(14px,1.35vw,26px)] animate-cards-in max-[1100px]:row-auto max-[1100px]:min-h-min max-[1100px]:grid-cols-2 max-[680px]:grid-cols-1 tv:min-h-0 tv:grid-cols-3 tv:auto-rows-[minmax(0,1fr)] tv:gap-[18px]',
-  latestCard:
-    'relative flex min-h-min min-w-0 items-stretch overflow-hidden rounded-[clamp(17px,1.4vw,27px)] border-2 border-transparent bg-[linear-gradient(#07101f,#07101f)_padding-box,linear-gradient(130deg,#00c9ff_0%,#0072ff_62%,#4650ff_100%)_border-box] shadow-[0_0_14px_rgba(0,134,255,0.19)] nth-[2]:bg-[linear-gradient(#100a17,#100a17)_padding-box,linear-gradient(130deg,#ff344d,#e0006a_55%,#8952ff)_border-box] nth-[2]:shadow-[0_0_15px_rgba(255,25,84,0.2)] nth-[3]:bg-[linear-gradient(#09101d,#09101d)_padding-box,linear-gradient(130deg,#008cff,#5b55ff_70%,#bd38ff)_border-box] max-[680px]:rounded-[15px] tv:min-h-0',
-  latestImage:
-    'absolute inset-0 z-0 rounded-[inherit]',
-  latestCopy:
-    'relative z-[2] flex min-w-0 flex-1 flex-col justify-end gap-[clamp(8px,1vh,13px)] p-[clamp(14px,1.2vw,24px)] tv:gap-2 tv:px-[18px] tv:py-[14px]',
-  latestCategory:
-    'min-w-0 [overflow-wrap:anywhere] text-[clamp(10px,0.94vw,18px)] font-extrabold uppercase tracking-[0.08em] text-[#35dcff] tv:text-sm',
-  latestTitle:
-    'm-0 min-w-0 [overflow-wrap:anywhere] text-[clamp(17px,1.72vw,33px)] font-[790] leading-[1.12] tracking-[-0.035em] max-[680px]:text-lg tv:text-[27px] tv:leading-[1.1]',
-  latestMeta: 'text-[clamp(10px,0.95vw,18px)] tv:text-sm',
-  footer:
-    'row-start-6 flex min-h-[18px] items-center justify-between text-[clamp(10px,0.76vw,14px)] text-[#8795aa] max-[1100px]:row-auto max-[680px]:text-[9px] tv:text-xs',
-  feedAlert:
-    'absolute right-[clamp(22px,2.4vw,46px)] left-[clamp(22px,2.4vw,46px)] top-[16%] z-[5] flex items-center justify-between gap-4 rounded-[10px] border border-[rgba(255,79,111,0.55)] bg-[rgba(117,18,41,0.44)] px-4 py-[11px] text-sm text-[#ffe4e9]',
-  alertButton:
-    'rounded-lg border border-[rgba(90,186,255,0.6)] bg-[rgba(0,118,255,0.22)] px-[13px] py-2 font-bold',
-  emptyFeed:
-    'row-span-3 row-start-3 grid content-center justify-items-center gap-[10px] text-center max-[1100px]:row-auto',
-  emptySignal: 'text-[60px] text-[#00c8ff]',
-  emptyTitle:
-    'm-0 text-[clamp(26px,2vw,40px)]',
-  emptyDescription: 'm-0 text-[#a7b3c8]',
-  dashboardLoading:
-    'row-span-3 row-start-3 grid min-h-0 grid-cols-[2.3fr_1fr] grid-rows-[1.4fr_1fr] gap-[18px] max-[1100px]:row-auto max-[1100px]:min-h-[540px] max-[680px]:min-h-[760px] max-[680px]:grid-cols-1 max-[680px]:grid-rows-[330px_280px_170px]',
-  loadingBlock:
-    'rounded-[20px] border border-[#144476] bg-[linear-gradient(100deg,#081528,#101c34,#081528)] [background-size:200%_100%] animate-shimmer',
-  loadingFeature: 'row-span-2',
-  loadingSecondary: 'col-start-2',
-  loadingLatest: 'col-start-2 row-start-2',
-} as const
-
-const getArticleKeys = ({ id, url }: NewsArticle): string[] => [
-  `id:${id}`,
-  ...(url.trim() ? [`url:${url.trim()}`] : []),
+const CATEGORY_ORDER = [
+  'AI & ML',
+  'Cybersecurity',
+  'Gadgets',
+  'Software',
+  'Tech Business',
+  'Space & Science',
+  'Robotics',
+  'EVs',
+  'Chips',
+  'Cloud',
+  'Telecom',
+  'FinTech',
+  'Tech Policy',
 ]
+
+const sortCategories = (categories: string[]) =>
+  [...categories].sort((left, right) => {
+    const leftOrder = CATEGORY_ORDER.indexOf(getCategoryLabel(left))
+    const rightOrder = CATEGORY_ORDER.indexOf(getCategoryLabel(right))
+
+    if (leftOrder < 0 && rightOrder < 0) return left.localeCompare(right)
+    if (leftOrder < 0) return 1
+    if (rightOrder < 0) return -1
+    return leftOrder - rightOrder || left.localeCompare(right)
+  })
+
 
 const formatPublishedAt = (value: string): string => {
   const date = new Date(value)
@@ -215,12 +93,10 @@ function ArticleImage({
   article,
   variant,
   loading = 'lazy',
-  fallback = 'text',
 }: {
   article: NewsArticle
   variant: 'feature' | 'latest'
   loading?: 'eager' | 'lazy'
-  fallback?: 'text' | 'tech-chip'
 }) {
   const imageUrl = article.image?.trim()
   const [failedUrl, setFailedUrl] = useState<string>()
@@ -229,14 +105,13 @@ function ArticleImage({
     setFailedUrl(undefined)
   }, [imageUrl])
 
-  const imageVariant =
-    variant === 'feature'
-      ? `${ui.featureImage} [&>img]:object-center`
-      : `${ui.latestImage} [&::after]:z-[1] [&::after]:bg-[linear-gradient(0deg,rgba(2,8,20,0.96)_0%,rgba(2,8,20,0.78)_52%,rgba(2,8,20,0.28)_100%)] [&>img]:object-cover [&>img]:object-center`
-
   return (
     <div
-      className={`${ui.articleImage} ${imageVariant}`}
+      className={`overflow-hidden bg-[linear-gradient(145deg,#202b3b,#10151d_65%,#1b2635)] after:absolute after:inset-0 after:bg-[linear-gradient(135deg,transparent_35%,rgba(5,9,15,0.3))] after:content-[""] ${
+        variant === 'feature'
+          ? 'absolute inset-0 rounded-[inherit] [&>img]:object-center'
+          : 'absolute inset-0 z-0 h-full w-full [&::after]:z-[1] [&::after]:bg-[linear-gradient(0deg,rgba(2,8,20,0.99)_0%,rgba(2,8,20,0.9)_48%,rgba(2,8,20,0.38)_100%),linear-gradient(120deg,rgba(37,131,245,0.08),transparent_58%)] [&>img]:object-cover [&>img]:object-center'
+      }`}
       aria-hidden="true"
     >
       {imageUrl && failedUrl !== imageUrl ? (
@@ -248,61 +123,10 @@ function ArticleImage({
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailedUrl(imageUrl)}
-          className={ui.articleImageImg}
+          className={'block h-full w-full object-cover'}
         />
       ) : (
-        <span className={`${ui.imageFallback} ${variant === 'latest' && fallback === 'tech-chip' ? 'z-[2]' : ''}`}>
-          {fallback === 'tech-chip' ? (
-            <svg
-              className={`${ui.chipArt} ${variant === 'feature' ? ui.featureChipArt : ''}`}
-              viewBox="0 0 180 140"
-              aria-hidden="true"
-            >
-              <g
-                fill="none"
-                stroke="#43d8ff"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeOpacity=".58"
-                strokeWidth="2"
-              >
-                <path d="M90 15v20L63 50H34" />
-                <path d="M90 15v14l35 20h22" />
-                <path d="M48 82H27l-12 12" />
-                <path d="M132 82h20l13 13" />
-                <path d="M64 110l-20 13H24" />
-                <path d="M116 110l21 13h20" />
-              </g>
-              <g fill="#7ceaff" fillOpacity=".7">
-                <circle cx="34" cy="50" r="3" />
-                <circle cx="147" cy="49" r="3" />
-                <circle cx="15" cy="94" r="3" />
-                <circle cx="165" cy="95" r="3" />
-                <circle cx="24" cy="123" r="3" />
-                <circle cx="157" cy="123" r="3" />
-              </g>
-              <path d="m90 34 43 24v45l-43 25-43-25V58Z" fill="#0b1b31" fillOpacity=".82" stroke="#49d8ff" strokeOpacity=".7" strokeWidth="2" />
-              <path d="m90 42 35 20-35 20-35-20Z" fill="#19516d" stroke="#88efff" strokeOpacity=".8" strokeWidth="2" />
-              <path d="M55 62v37l35 20V82Z" fill="#0d2942" stroke="#38bfe9" strokeOpacity=".6" strokeWidth="2" />
-              <path d="M125 62v37l-35 20V82Z" fill="#24204a" stroke="#8f71ec" strokeOpacity=".7" strokeWidth="2" />
-              <path d="m90 53 17 10-17 10-17-10Z" fill="#07101f" stroke="#74eaff" strokeOpacity=".75" strokeWidth="2" />
-              <text
-                x="90"
-                y="66"
-                fill="#d4f9ff"
-                fontFamily="Arial, sans-serif"
-                fontSize="10"
-                fontWeight="700"
-                letterSpacing="1"
-                textAnchor="middle"
-              >
-                AI
-              </text>
-            </svg>
-          ) : (
-            'TF'
-          )}
-        </span>
+        <span className={'absolute inset-0 bg-[radial-gradient(ellipse_at_76%_18%,rgba(37,131,245,0.18),transparent_36%),linear-gradient(135deg,#182538_0%,#111827_52%,#080b10_100%)]'} />
       )}
     </div>
   )
@@ -318,103 +142,316 @@ function ArticleMeta({
   hideDivider?: boolean
 }) {
   return (
-    <span className={`${ui.articleMeta} ${className}`}>
-      <span className={ui.metaSource}>{article.source.name}</span>
+    <span className={`${'flex min-w-0 max-w-full flex-wrap items-center gap-3 text-[clamp(12px,0.95vw,17px)] font-normal text-[#a1aab8] tv:gap-3 tv:text-[clamp(16px,1.35vw,26px)]'} ${className}`}>
+      <span className={'max-w-full [overflow-wrap:anywhere]  text-amber-400 font-semibold text-[#e4e9f0]'}>{article.source.name}</span>
       <span
-        className={`${ui.metaDivider} ${hideDivider ? 'hidden' : ''}`}
+        className={`${'h-[1.05em] w-px shrink-0 bg-[#495363]'} ${hideDivider ? 'hidden' : ''}`}
         aria-hidden="true"
       />
-      <time className={ui.metaTime} dateTime={article.publishedAt}>
+      <time className={'whitespace-nowrap font-bold text-shadow-violet-500'} dateTime={article.publishedAt}>
         {formatPublishedAt(article.publishedAt)}
       </time>
     </span>
   )
 }
 
-function FeatureStory({ article }: { article: NewsArticle }) {
+function LiveTicker({ articles }: { articles: NewsArticle[] }) {
+  const [isPaused, setIsPaused] = useState(false)
+  const tickerArticles = articles.slice(0, LIVE_TICKER_ARTICLE_LIMIT)
+
+  if (tickerArticles.length === 0) return null
+
   return (
-    <article className={ui.featureCard} data-article-id={article.id}>
+    <aside className={'fixed inset-x-0 bottom-0 z-30 flex h-[52px] min-w-0 items-stretch border-t border-[#26344a] bg-[#090d14] text-[#f8fafc] shadow-[0_-8px_24px_rgba(0,0,0,0.3)]'} aria-label="Live news ticker">
+      <div className={'inline-flex shrink-0 items-center gap-2 bg-[#1264e9] px-4 text-[clamp(14px,1vw,17px)] font-extrabold text-white tv:px-5 tv:text-[22px] max-[680px]:gap-1.5 max-[680px]:px-3 max-[680px]:text-[13px]'}>
+        <svg
+          className={'h-[18px] w-[18px] shrink-0 tv:h-6 tv:w-6'}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+          <path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4" />
+          <path d="M4.3 4.3a11 11 0 0 0 0 15.4M19.7 4.3a11 11 0 0 1 0 15.4" />
+        </svg>
+        <span>Live ticker</span>
+      </div>
+      <div className={'live-ticker-viewport group flex min-w-0 flex-1 items-center overflow-hidden'}>
+        <div
+          className={'live-ticker-track flex w-max items-center'}
+          style={isPaused ? { animationPlayState: 'paused' } : undefined}
+        >
+          {[0, 1].map((copyIndex) => (
+            <div
+              className={'flex shrink-0 items-center gap-7 whitespace-nowrap pr-12 tv:gap-9 tv:pr-16 max-[680px]:gap-4 max-[680px]:pr-8'}
+              key={copyIndex}
+              aria-hidden={copyIndex === 1}
+            >
+              {tickerArticles.map((article, articleIndex) => (
+                <span className={'inline-flex shrink-0 items-center gap-7 max-[680px]:gap-4'} key={article.id}>
+                  <a
+                    className={'whitespace-nowrap text-[clamp(14px,0.95vw,17px)] font-light text-[#dbe2ed] transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7bb8ff] tv:text-[clamp(18px,1.25vw,24px)] max-[680px]:text-[13px]'}
+                    href={article.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    tabIndex={copyIndex === 1 ? -1 : undefined}
+                  >
+                    {article.title}
+                  </a>
+                  {articleIndex < tickerArticles.length - 1 ? (
+                    <span className={'h-[6px] w-[6px] shrink-0 rounded-full bg-[#4c8eff] tv:h-2 tv:w-2'} aria-hidden="true" />
+                  ) : null}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <button
+        className={'grid w-[52px] shrink-0 place-items-center border-l border-[#1d2938] text-[#e2e8f0] transition-colors hover:bg-[#141922] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7bb8ff] max-[680px]:w-11 tv:w-16'}
+        type="button"
+        aria-label={isPaused ? 'Resume live ticker' : 'Pause live ticker'}
+        aria-pressed={isPaused}
+        onClick={() => setIsPaused((paused) => !paused)}
+      >
+        {isPaused ? (
+          <svg
+            className={'h-5 w-5 tv:h-6 tv:w-6'}
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M7 4.5v15l12-7.5z" />
+          </svg>
+        ) : (
+          <svg
+            className={'h-5 w-5 tv:h-6 tv:w-6'}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            aria-hidden="true"
+          >
+            <path d="M8 5v14M16 5v14" />
+          </svg>
+        )}
+      </button>
+    </aside>
+  )
+}
+
+function FeatureStory({
+  article,
+  isTransitioning,
+  isPaused,
+  canGoPrevious,
+  canGoNext,
+  onPrevious,
+  onNext,
+  onTogglePause,
+}: {
+  article: NewsArticle | null
+  isTransitioning: boolean
+  isPaused: boolean
+  canGoPrevious: boolean
+  canGoNext: boolean
+  onPrevious: () => void
+  onNext: () => void
+  onTogglePause: () => void
+}) {
+  if (!article) {
+    return (
+      <article className={'relative isolate grid grid-rows-[minmax(0,1fr)] min-h-0 flex-[1_1_65%] min-w-0 overflow-hidden rounded-xl border border-[#293442] bg-[#141922] min-[681px]:max-[860px]:min-h-[410px] min-[681px]:max-[860px]:flex-none max-[680px]:min-h-[360px] max-[680px]:flex-none short:min-h-0 tv:min-h-0'} aria-label="Featured news">
+        <div className={'space-starfield'} aria-hidden="true" />
+        <p className={'relative z-[2] m-auto max-w-[34ch] text-center text-[clamp(13px,0.9vw,16px)] leading-relaxed text-[#a1aab8]'}>
+          No featured technology story is available from the past four days.
+        </p>
+      </article>
+    )
+  }
+
+  return (
+    <article
+      className={`${'relative isolate grid grid-rows-[minmax(0,1fr)] min-h-0 flex-[1_1_65%] min-w-0 overflow-hidden rounded-xl border border-[#293442] bg-[#141922] min-[681px]:max-[860px]:min-h-[410px] min-[681px]:max-[860px]:flex-none max-[680px]:min-h-[360px] max-[680px]:flex-none short:min-h-0 tv:min-h-0'} transition-opacity duration-200 ease-out motion-reduce:transition-none ${
+        isTransitioning ? 'opacity-0' : 'opacity-100'
+      }`}
+      data-article-id={article.id}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowLeft' && canGoPrevious) {
+          event.preventDefault()
+          onPrevious()
+        } else if (event.key === 'ArrowRight' && canGoNext) {
+          event.preventDefault()
+          onNext()
+        }
+      }}
+    >
       <ArticleImage
         article={article}
         variant="feature"
         loading="eager"
-        fallback="tech-chip"
       />
-      <div className={ui.featureShade} />
+      <div className={'pointer-events-none absolute inset-0 rounded-[inherit] bg-[linear-gradient(90deg,rgba(8,11,16,0.94)_0%,rgba(8,11,16,0.74)_44%,rgba(8,11,16,0.16)_100%),linear-gradient(0deg,rgba(8,11,16,0.68),transparent_62%)] max-[680px]:bg-[linear-gradient(0deg,rgba(8,11,16,0.96),rgba(8,11,16,0.38)_88%),linear-gradient(90deg,rgba(8,11,16,0.28),transparent)]'} />
+      <div className={'space-starfield'} aria-hidden="true" />
+      <div
+        className={'absolute right-[clamp(20px,1.8vw,32px)] top-[clamp(18px,1.8vw,32px)] z-[3] flex items-center gap-2 tv:right-8 tv:top-8'}
+        role="group"
+        aria-label="Featured story controls"
+      >
+        <span className={'inline-flex items-center gap-2 rounded-full border border-[#7bb8ff]/30 bg-[#0b111c]/80 px-3 py-1 text-[clamp(12px,0.9vw,16px)] font-bold uppercase tracking-[0.12em] text-[#9bcaff] tv:text-[clamp(16px,1.1vw,22px)] max-[1200px]:hidden'}>
+          <span className={'h-2 w-2 rounded-full bg-[#2583f5] tv:h-3 tv:w-3'} aria-hidden="true" />
+          Featured story
+        </span>
+        <button
+          className={'grid h-11 w-11 place-items-center rounded-lg border border-white/15 bg-[#080b10]/80 text-white shadow-[0_4px_14px_rgba(0,0,0,0.32)] transition-colors hover:bg-[#1b2b42] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7bb8ff] disabled:cursor-not-allowed disabled:opacity-40 tv:h-[52px] tv:w-[52px]'}
+          type="button"
+          aria-label="Previous featured story"
+          title="Previous featured story"
+          disabled={!canGoPrevious}
+          onClick={onPrevious}
+        >
+          <svg className={'h-5 w-5 tv:h-6 tv:w-6'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <button
+          className={'grid h-11 w-11 place-items-center rounded-lg border border-white/15 bg-[#080b10]/80 text-white shadow-[0_4px_14px_rgba(0,0,0,0.32)] transition-colors hover:bg-[#1b2b42] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7bb8ff] tv:h-[52px] tv:w-[52px]'}
+          type="button"
+          aria-label={isPaused ? 'Resume featured rotation' : 'Pause featured rotation'}
+          title={isPaused ? 'Resume featured rotation' : 'Pause featured rotation'}
+          aria-pressed={isPaused}
+          onClick={onTogglePause}
+        >
+          {isPaused ? (
+            <svg className={'h-5 w-5 tv:h-6 tv:w-6'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="m8 5 11 7-11 7V5Z" />
+            </svg>
+          ) : (
+            <svg className={'h-5 w-5 tv:h-6 tv:w-6'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M8 5v14M16 5v14" />
+            </svg>
+          )}
+        </button>
+        <button
+          className={'grid h-11 w-11 place-items-center rounded-lg border border-white/15 bg-[#080b10]/80 text-white shadow-[0_4px_14px_rgba(0,0,0,0.32)] transition-colors hover:bg-[#1b2b42] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7bb8ff] disabled:cursor-not-allowed disabled:opacity-40 tv:h-[52px] tv:w-[52px]'}
+          type="button"
+          aria-label="Next featured story"
+          title="Next featured story"
+          disabled={!canGoNext}
+          onClick={onNext}
+        >
+          <svg className={'h-5 w-5 tv:h-6 tv:w-6'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+      </div>
       <a
-        className={ui.featureContent}
+        className={'relative z-[1] col-start-1 row-start-1 flex max-h-full w-full max-w-[70%] min-h-0 min-w-0 flex-col items-start justify-end gap-[clamp(8px,1vh,14px)] p-[clamp(24px,1.8vw,32px)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-6px] focus-visible:outline-[#7bb8ff] max-[860px]:max-w-full max-[680px]:p-5 short:gap-2 tv:gap-[9px] tv:p-8'}
         href={article.url}
         target="_blank"
         rel="noreferrer"
         aria-label={`Read ${article.title} from ${article.source.name}`}
       >
-        <span className={ui.featureKicker}>
-          <span className={ui.featureMark} />
-          FEATURED
-        </span>
-        <span className={ui.featureCategory}>
-          {article.category ? getCategoryLabel(article.category) : 'Technology'}
-        </span>
-        <h1 className={ui.featureTitle}>{article.title}</h1>
+        <h1
+          className={`m-0 line-clamp-3 w-full min-w-0 [overflow-wrap:anywhere] font-bold leading-[1.08] tracking-[-0.02em] text-white tv:leading-[1.06] tv:tracking-[-0.01em] tv:[text-rendering:geometricPrecision] tv:[-webkit-font-smoothing:auto] tv:[backface-visibility:hidden] tv:[transform:translateZ(0)] ${
+            article.title.length > 80
+              ? 'text-[clamp(28px,2.3vw,44px)] max-[680px]:text-[clamp(28px,7vw,36px)] tv:text-[clamp(42px,3.5vw,68px)]'
+              : 'text-[clamp(32px,3vw,58px)] max-[680px]:text-[clamp(30px,8vw,43px)] tv:text-[clamp(48px,4vw,78px)]'
+          }`}
+        >
+          {article.title}
+        </h1>
         <ArticleMeta article={article} />
       </a>
     </article>
   )
 }
 
-function TrendingPanel({ articles: trending }: { articles: NewsArticle[] }) {
+function TrendingPanel({
+  articles: trending,
+}: {
+  articles: NewsTrendingArticle[]
+}) {
   const [activeIndex, setActiveIndex] = useState(0)
-  const trendingKey = trending.map(({ id, url }) => `${id}:${url}`).join('|')
+  const [isTransitioning, setIsTransitioning] = useState(false)
 
   useEffect(() => {
-    setActiveIndex(0)
-  }, [trendingKey])
+    if (trending.length < 2) {
+      setActiveIndex(0)
+      setIsTransitioning(false)
+      return
+    }
 
-  useEffect(() => {
-    if (trending.length < 2) return
-
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
+    let transitionTimer: number | undefined
+    const rotationTimer = window.setInterval(() => {
+      setIsTransitioning(true)
+      transitionTimer = window.setTimeout(() => {
         setActiveIndex((index) => (index + 1) % trending.length)
-      }
-    }, 10_000)
+        setIsTransitioning(false)
+      }, TRENDING_TRANSITION_MS)
+    }, TRENDING_ROTATION_INTERVAL_MS)
 
-    return () => window.clearInterval(timer)
+    return () => {
+      window.clearInterval(rotationTimer)
+      if (transitionTimer !== undefined) {
+        window.clearTimeout(transitionTimer)
+      }
+    }
   }, [trending.length])
 
+  const articleIndex = trending.length ? activeIndex % trending.length : 0
+  const activeArticle = trending[articleIndex]
+
   return (
-    <aside className={ui.trendingPanel} aria-label="Trending now">
-      <div className={ui.trendingHeading}>
-        <span className={ui.flame} aria-hidden="true">✦</span>
+    <aside className={'relative isolate grid min-h-0 flex-[0_0_33%] grid-rows-[auto_minmax(0,1fr)] rounded-xl border border-[#293442] bg-[linear-gradient(145deg,#141922,#10151d)] p-[clamp(16px,1vw,20px)] max-[1100px]:min-h-[300px] max-[1100px]:basis-[34%] min-[681px]:max-[860px]:min-h-[300px] min-[681px]:max-[860px]:flex-none max-[680px]:min-h-[340px] max-[680px]:flex-none short:min-h-0 tv:grid-rows-[auto_minmax(0,1fr)] tv:px-[18px] tv:py-4'} aria-label="Trending now">
+      <div className={'space-starfield space-starfield--trending'} aria-hidden="true" />
+      <div className={'relative z-[2] flex shrink-0 items-center gap-[10px] border-b border-[#252d38] pb-[10px] tv:gap-4 tv:pb-4'}>
+        <span className={'text-[clamp(22px,1.8vw,34px)] text-[#2583f5] tv:text-[36px]'} aria-hidden="true">✦</span>
         <div>
-          <h2 className={ui.trendingTitle}>Trending Now</h2>
-          <p className={ui.trendingSubtitle}>Most recent · by published time</p>
+          <h2 className={'m-0 text-[clamp(22px,1.7vw,32px)] font-bold tracking-[-0.03em] tv:text-[clamp(28px,2.2vw,42px)]'}>Trending Now</h2>
+          <p className={'mt-[4px] mb-0 text-[clamp(11px,0.78vw,14px)] font-medium text-[#a1aab8] tv:mt-1 tv:text-[clamp(14px,1.05vw,20px)]'}>
+            Only stories covered by 3+ sources, ranked by recency
+          </p>
         </div>
       </div>
-      {trending.length ? (
-        <ol className={ui.trendingList}>
-          {trending.map((article, index) => (
-            <li
-              className={index === activeIndex ? ui.trendItemActive : ui.trendItem}
-              key={article.id}
+      {activeArticle ? (
+        <ol className={'relative z-[2] grid min-h-0 grid-rows-[minmax(0,1fr)] list-none m-0 p-0'} aria-live="polite" aria-atomic="true">
+          <li className={'min-w-0 border-t border-[#252d38]'} key={activeArticle.article.id}>
+            <a
+              className={`${'grid min-h-0 min-w-0 grid-cols-1 items-center px-[2px] py-[8px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7bb8ff] tv:py-1'} transition-all duration-200 ease-out motion-reduce:transition-none ${
+                isTransitioning
+                  ? 'translate-y-1 opacity-0'
+                  : 'translate-y-0 opacity-100'
+              }`}
+              href={activeArticle.article.url}
+              target="_blank"
+              rel="noreferrer"
             >
-              <a className={ui.trendLink} href={article.url} target="_blank" rel="noreferrer">
-                <span className={ui.trendRank}>{index + 1}</span>
-                <span className={ui.trendCopy}>
-                  <strong className={ui.trendTitleText}>{article.title}</strong>
-                  {article.description?.trim() && (
-                    <span className={ui.trendDescription}>
-                      {article.description.trim()}
-                    </span>
-                  )}
-                  <ArticleMeta article={article} className={ui.trendMeta} hideDivider />
-                </span>
-              </a>
-            </li>
-          ))}
+              <span className={'grid min-w-0 gap-[6px] tv:gap-2'}>
+                <strong className={'line-clamp-2 min-w-0 [overflow-wrap:anywhere] text-[clamp(14px,1.05vw,20px)] font-bold leading-[1.2] tv:text-[clamp(26px,2.3vw,44px)] tv:leading-[1.12] tv:tracking-normal tv:[text-rendering:geometricPrecision] tv:[-webkit-font-smoothing:auto] max-[680px]:text-[15px]'}>
+                  {activeArticle.article.title}
+                </strong>
+                <ArticleMeta
+                  article={activeArticle.article}
+                  className={'text-[clamp(10px,0.75vw,14px)] tv:text-[clamp(16px,1.35vw,26px)]'}
+                  hideDivider
+                />
+                {activeArticle.sourceCoverage !== undefined ? (
+                  <span className={'text-[10px] leading-none text-[#8593a9] tv:text-[clamp(12px,0.95vw,18px)]'}>
+                    {activeArticle.sourceCoverage}{' '}
+                    {activeArticle.sourceCoverage === 1 ? 'source' : 'sources'}
+                  </span>
+                ) : null}
+              </span>
+            </a>
+          </li>
         </ol>
       ) : (
-        <p className={ui.panelEmpty}>More stories will appear as the feed updates.</p>
+        <p className={'relative z-[2] m-auto max-w-[34ch] text-center text-[clamp(13px,0.9vw,16px)] leading-relaxed text-[#a1aab8]'}>
+          No recent stories covered by 3+ sources are available.
+        </p>
       )}
     </aside>
   )
@@ -423,78 +460,70 @@ function TrendingPanel({ articles: trending }: { articles: NewsArticle[] }) {
 function LatestNews({
   articles,
   page,
-  pageCount,
-  onPageChange,
+  pageSize,
+  isLoadingMore,
 }: {
   articles: NewsArticle[]
   page: number
-  pageCount: number
-  onPageChange: (page: number) => void
+  pageSize: number
+  isLoadingMore: boolean
 }) {
   const visibleArticles = articles.slice(
-    page * LATEST_PAGE_SIZE,
-    (page + 1) * LATEST_PAGE_SIZE,
+    page * pageSize,
+    (page + 1) * pageSize,
   )
 
   return (
-    <section className={ui.latestSection} aria-label="Latest news">
-      <div className={ui.latestHeading}>
-        <div className={ui.latestTitle}>
-          <span className={ui.latestGlyph} aria-hidden="true">▰</span>
-          <h2 className={ui.latestHeadingText}>Latest News</h2>
+    <section className={'contents max-[1100px]:grid max-[1100px]:gap-[14px]'} aria-label="Latest news">
+      <div className={'row-start-4 flex min-w-0 items-center gap-4 after:h-px after:flex-1 after:bg-[#252d38] after:content-[""] max-[1100px]:row-auto max-[680px]:gap-1 max-[680px]:after:hidden short:min-h-0'}>
+        <div className={'line-clamp-none m-0 w-full min-w-0 [overflow-wrap:anywhere] whitespace-normal text-[clamp(16px,1.2vw,23px)] font-bold leading-[1.15] tracking-[-0.025em] short:text-[clamp(15px,1.1vw,18px)] cast:leading-[1.1] tv:tracking-normal tv:[text-rendering:geometricPrecision] tv:[-webkit-font-smoothing:auto] tv:[backface-visibility:hidden] tv:leading-[1.08]'}>
+          <span className={'h-7 w-[5px] shrink-0 rounded-full bg-[#2583f5] tv:h-8'} aria-hidden="true" />
+          <h2 className={'latest-display-type m-0 whitespace-nowrap text-[clamp(23px,1.8vw,34px)] font-semibold tracking-[-0.02em] max-[680px]:text-[19px] tv:text-[clamp(26px,1.9vw,36px)]'}>Latest News</h2>
         </div>
-        <div className={ui.latestControls}>
-          <span className={ui.pageCount}>
-            {pageCount ? page + 1 : 0} <span className={ui.pageCountDivider}>/</span> {pageCount}
-          </span>
-          <button
-            className={ui.pageButton}
-            type="button"
-            aria-label="Previous latest news"
-            disabled={pageCount < 2}
-            onClick={() => onPageChange((page - 1 + pageCount) % pageCount)}
-          >
-            ‹
-          </button>
-          <button
-            className={`${ui.pageButton} ${ui.nextPageButton}`}
-            type="button"
-            aria-label="Next latest news"
-            disabled={pageCount < 2}
-            onClick={() => onPageChange((page + 1) % pageCount)}
-          >
-            ›
-          </button>
-        </div>
+        {isLoadingMore ? (
+          <div className={'ml-auto flex shrink-0 items-center gap-[9px] max-[680px]:gap-[5px] tv:gap-[7px]'}>
+            <span className={'text-[clamp(10px,0.76vw,13px)] short:text-[10px] cast:text-base tv:text-[clamp(15px,1.25vw,24px)]'} role="status">Loading more…</span>
+          </div>
+        ) : null}
       </div>
       {visibleArticles.length ? (
-        <div className={ui.latestGrid} key={page}>
+        <div className={'row-start-5 grid min-h-0 grid-cols-3 auto-rows-fr gap-[clamp(14px,1.1vw,20px)] max-[1100px]:row-auto max-[1100px]:min-h-min max-[1100px]:grid-cols-2 max-[680px]:grid-cols-1 short:gap-3 wide:grid-cols-1 wide:grid-rows-1 wide:[&>article:nth-of-type(n+2)]:hidden tv:min-h-0 tv:grid-cols-1 tv:grid-rows-1 tv:gap-[14px]'} key={page}>
           {visibleArticles.map((article) => (
-            <article className={ui.latestCard} key={article.id}>
+            <article className={'relative isolate h-[clamp(220px,26vh,320px)] min-h-0 min-w-0 overflow-hidden rounded-xl border border-[#2b3b50] bg-[#141922] shadow-[0_8px_24px_rgba(0,0,0,0.22)] transition-[border-color,box-shadow] hover:border-[#46658a] hover:shadow-[0_10px_28px_rgba(0,0,0,0.3)] max-[680px]:rounded-[15px] short:h-full tv:h-full'} key={article.id}>
               <ArticleImage
                 article={article}
                 variant="latest"
                 loading="eager"
-                fallback="tech-chip"
               />
+              <div className={'space-starfield space-starfield--latest'} aria-hidden="true" />
               <a
-                className={ui.latestCopy}
+                className={'absolute inset-0 z-[2] flex min-h-0 min-w-0 flex-col justify-end gap-[8px] p-[clamp(14px,1.2vw,22px)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-6px] focus-visible:outline-[#7bb8ff] short:gap-1 short:px-3 short:py-[10px] cast:gap-[6px] cast:px-5 cast:py-[14px] tv:gap-2 tv:px-5 tv:py-4'}
                 href={article.url}
                 target="_blank"
                 rel="noreferrer"
                 aria-label={`Read ${article.title} from ${article.source.name}`}
               >
-                <span className={ui.latestCategory}>
+                <span className={'inline-flex w-fit max-w-full self-start items-center rounded-full border border-[rgba(110,175,255,0.28)] bg-[rgba(37,131,245,0.16)] px-[10px] py-[4px] text-[clamp(10px,0.76vw,13px)] font-semibold leading-tight tracking-[0.02em] text-[#a6ceff] [overflow-wrap:anywhere] short:text-[10px] cast:text-base tv:px-3 tv:py-1.5 tv:text-[clamp(17px,1.45vw,28px)]'}>
                   {article.category ? getCategoryLabel(article.category) : 'Technology'}
                 </span>
-                <h3 className={ui.latestCardTitle}>{article.title}</h3>
-                <ArticleMeta article={article} className={ui.latestMeta} />
+                <h3
+                  className={`latest-display-type line-clamp-none m-0 w-full min-w-0 [overflow-wrap:anywhere] whitespace-normal text-[clamp(16px,1.2vw,23px)] font-semibold leading-[1.22] tracking-[-0.015em] short:text-[clamp(15px,1.1vw,18px)] cast:leading-[1.1] tv:tracking-normal tv:[text-rendering:geometricPrecision] tv:[-webkit-font-smoothing:auto] tv:[backface-visibility:hidden] tv:leading-[1.08] ${
+                    article.title.length > 140
+                      ? 'text-[clamp(15px,0.95vw,18px)] cast:text-[22px] tv:text-[clamp(26px,2.1vw,40px)]'
+                      : article.title.length > 90
+                        ? 'text-[clamp(16px,1.05vw,20px)] cast:text-[26px] tv:text-[clamp(28px,2.3vw,44px)]'
+                        : 'cast:text-[30px] tv:text-[clamp(32px,2.6vw,50px)]'
+                  }`}
+                >
+                  {article.title}
+                </h3>
+                <ArticleMeta article={article} className={'gap-x-2 gap-y-1 text-[clamp(10px,0.76vw,13px)] font-medium text-[#aab7ca] [&>span:first-child]:font-medium [&>span:first-child]:text-[#dce6f2] [&>time]:font-medium [&>time]:text-[#aab7ca] short:text-[10px] cast:text-base tv:gap-x-3 tv:text-[clamp(15px,1.25vw,24px)]'} />
               </a>
             </article>
           ))}
         </div>
       ) : (
-        <p className={ui.latestEmpty}>No additional stories in this edition.</p>
+        <p className={'m-auto text-[clamp(14px,1vw,19px)] text-[#a7b3c8]'}>No additional stories in this edition.</p>
       )}
     </section>
   )
@@ -502,102 +531,499 @@ function LatestNews({
 
 export function NewsDashboard() {
   const [category, setCategory] = useState<string>()
-  const [searchInput, setSearchInput] = useState('')
-  const [search, setSearch] = useState('')
-  const [source, setSource] = useState('')
-  const [clock, setClock] = useState(() => new Date())
   const [latestPage, setLatestPage] = useState(0)
+  const [activeFeaturedArticle, setActiveFeaturedArticle] =
+    useState<NewsArticle | null>(null)
+  const [featuredNavigationHistory, setFeaturedNavigationHistory] =
+    useState<NewsArticle[]>([])
+  const [featuredNavigationIndex, setFeaturedNavigationIndex] = useState(-1)
+  const [isFeaturedPaused, setIsFeaturedPaused] = useState(false)
+  const [hasPendingFeaturedNext, setHasPendingFeaturedNext] = useState(false)
+  const [featuredHistoryVersion, setFeaturedHistoryVersion] = useState(0)
+  const [isFeaturedRotationComplete, setIsFeaturedRotationComplete] =
+    useState(false)
+  const [isCheckingForNewFeatured, setIsCheckingForNewFeatured] =
+    useState(false)
+  const [isFeaturedTransitioning, setIsFeaturedTransitioning] = useState(false)
+  const [pendingLatestPage, setPendingLatestPage] = useState<number | null>(null)
   const [categories, setCategories] = useState<string[]>([])
-  const [knownSources, setKnownSources] = useState<string[]>([])
+  const [clockTime, setClockTime] = useState(() => new Date())
+  const [latestPageSize, setLatestPageSize] = useState(() => {
+    if (window.matchMedia(SINGLE_CARD_MEDIA_QUERY).matches) {
+      return SINGLE_LATEST_PAGE_SIZE
+    }
+    if (window.matchMedia(TWO_CARD_MEDIA_QUERY).matches) {
+      return TWO_LATEST_PAGE_SIZE
+    }
+    return LATEST_PAGE_SIZE
+  })
   const categoryNavRef = useRef<HTMLDivElement>(null)
+  const featuredHistoryRef = useRef(new FeaturedRotationHistory())
+  const featuredCycleRef = useRef(0)
+  const latestNavigationGenerationRef = useRef(0)
+  const pageNavigationRef = useRef(false)
+  useEffect(() => {
+    const singleCardQuery = window.matchMedia(SINGLE_CARD_MEDIA_QUERY)
+    const twoCardQuery = window.matchMedia(TWO_CARD_MEDIA_QUERY)
+    const updateLatestPageSize = () => {
+      setLatestPageSize(
+        singleCardQuery.matches
+          ? SINGLE_LATEST_PAGE_SIZE
+          : twoCardQuery.matches
+            ? TWO_LATEST_PAGE_SIZE
+            : LATEST_PAGE_SIZE,
+      )
+    }
+    singleCardQuery.addEventListener('change', updateLatestPageSize)
+    twoCardQuery.addEventListener('change', updateLatestPageSize)
+    updateLatestPageSize()
+    return () => {
+      singleCardQuery.removeEventListener('change', updateLatestPageSize)
+      twoCardQuery.removeEventListener('change', updateLatestPageSize)
+    }
+  }, [])
   const filters = useMemo<NewsFilters>(
-    () => ({
-      ...(category ? { category } : {}),
-      ...(source ? { source } : {}),
-      ...(search ? { search } : {}),
-    }),
-    [category, search, source],
+    () => (category ? { category } : {}),
+    [category],
   )
   const {
+    data,
     articles,
-    activeIndex,
+    featuredArticles,
+    hasNextFeaturedPage,
+    isFetchingFeaturedNextPage,
+    hasFeaturedNextPageError,
+    fetchNextFeaturedPage,
+    refetchFeatured,
+    trendingArticles,
     isPending,
     isError,
+    isFetchNextPageError,
+    isFetchingNextPage,
+    hasNextPage,
     error,
     isFetching,
     refetch,
+    fetchNextPage,
     lastUpdated,
+    newsUpdateVersion,
   } = useNewsDashboard(filters)
+  const unseenFeaturedArticles = useMemo(
+    () => featuredHistoryRef.current.getUnseen(featuredArticles),
+    [featuredArticles, featuredHistoryVersion],
+  )
+  const featuredArticle = activeFeaturedArticle
+  const hasFeedError = isError || isFetchNextPageError
+  const featuredCategoryLabel = featuredArticle?.category
+    ? getCategoryLabel(featuredArticle.category)
+    : undefined
+  const canGoToPreviousFeatured = featuredNavigationIndex > 0
+  const canGoToNextFeatured =
+    featuredNavigationIndex < featuredNavigationHistory.length - 1 ||
+    unseenFeaturedArticles.length > 0 ||
+    (!hasPendingFeaturedNext &&
+      !isFetchingFeaturedNextPage &&
+      !isCheckingForNewFeatured &&
+      ((hasNextFeaturedPage && !hasFeaturedNextPageError) ||
+        !isFeaturedRotationComplete))
 
-  useEffect(() => {
-    const timer = window.setInterval(() => setClock(new Date()), 30_000)
-    return () => window.clearInterval(timer)
+  const markFeaturedAsDisplayed = useCallback((article: NewsArticle) => {
+    if (featuredHistoryRef.current.markDisplayed(article)) {
+      setFeaturedHistoryVersion((version) => version + 1)
+    }
   }, [])
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSearch(searchInput.trim()), 350)
-    return () => window.clearTimeout(timer)
-  }, [searchInput])
+    featuredCycleRef.current += 1
+    featuredHistoryRef.current.reset()
+    setFeaturedHistoryVersion((version) => version + 1)
+    setActiveFeaturedArticle(null)
+    setFeaturedNavigationHistory([])
+    setFeaturedNavigationIndex(-1)
+    setIsFeaturedPaused(false)
+    setHasPendingFeaturedNext(false)
+    setIsFeaturedRotationComplete(false)
+    setIsCheckingForNewFeatured(false)
+  }, [category])
 
   useEffect(() => {
-    if (category || source || search) return
-    setCategories(
-      [...new Set(
-        articles
-          .map(({ category: articleCategory }) => articleCategory)
-          .filter((value): value is string => Boolean(value) && value !== 'General'),
-      )].sort((left, right) => left.localeCompare(right)),
-    )
-  }, [articles, category, search, source])
+    if (activeFeaturedArticle) return
+    const firstUnseenArticle = featuredHistoryRef.current.getUnseen(
+      featuredArticles,
+    )[0]
+    if (!firstUnseenArticle) return
+
+    markFeaturedAsDisplayed(firstUnseenArticle)
+    setActiveFeaturedArticle(firstUnseenArticle)
+    setFeaturedNavigationHistory([firstUnseenArticle])
+    setFeaturedNavigationIndex(0)
+  }, [
+    activeFeaturedArticle,
+    featuredArticles,
+    featuredHistoryVersion,
+    markFeaturedAsDisplayed,
+  ])
 
   useEffect(() => {
-    const sourceNames = articles.map(({ source: articleSource }) => articleSource.name)
-    setKnownSources((current) => [
-      ...new Set([...current, ...sourceNames]),
-    ].sort((left, right) => left.localeCompare(right)))
-  }, [articles])
+    if (unseenFeaturedArticles.length > 0) {
+      setIsFeaturedRotationComplete(false)
+    }
+  }, [unseenFeaturedArticles.length])
 
   useEffect(() => {
-    setLatestPage(0)
-  }, [category, search, source])
-
-  const featuredArticle = articles[activeIndex]
-  const trendingArticles = useMemo(() => {
-    const seenArticleKeys = new Set(
-      featuredArticle ? getArticleKeys(featuredArticle) : [],
-    )
-    const uniqueTrendingArticles: NewsArticle[] = []
-
-    for (const article of articles) {
-      const articleKeys = getArticleKeys(article)
-      if (articleKeys.some((key) => seenArticleKeys.has(key))) continue
-
-      uniqueTrendingArticles.push(article)
-      articleKeys.forEach((key) => seenArticleKeys.add(key))
-      if (uniqueTrendingArticles.length === 3) break
+    if (
+      !hasNextFeaturedPage ||
+      isFetchingFeaturedNextPage ||
+      hasFeaturedNextPageError ||
+      unseenFeaturedArticles.length > 5
+    ) {
+      return
     }
 
-    return uniqueTrendingArticles
-  }, [articles, featuredArticle])
-  const excludedLatestArticleKeys = useMemo(() => {
-    const excludedArticles = featuredArticle
-      ? [featuredArticle, ...trendingArticles]
-      : trendingArticles
+    void fetchNextFeaturedPage()
+  }, [
+    fetchNextFeaturedPage,
+    hasNextFeaturedPage,
+    hasFeaturedNextPageError,
+    isFetchingFeaturedNextPage,
+    unseenFeaturedArticles.length,
+  ])
 
-    return new Set(excludedArticles.flatMap(getArticleKeys))
-  }, [featuredArticle, trendingArticles])
-  const latestArticles = useMemo(() => {
-    const seenArticleKeys = new Set(excludedLatestArticleKeys)
+  const checkForNewFeaturedArticles = useCallback(async () => {
+    const cycle = featuredCycleRef.current
+    setIsCheckingForNewFeatured(true)
+    try {
+      const result = await refetchFeatured()
+      if (cycle !== featuredCycleRef.current) return
+      if (result.isError) {
+        setIsFeaturedRotationComplete(true)
+        return
+      }
 
-    return articles.filter((article) => {
-      const articleKeys = getArticleKeys(article)
-      if (articleKeys.some((key) => seenArticleKeys.has(key))) return false
+      const refreshedArticles = result.data?.pages.flatMap(
+        ({ featuredArticles: pageArticles }) => pageArticles ?? [],
+      ) ?? []
+      const hasMorePages =
+        result.data?.pages.at(-1)?.featuredPagination?.hasNextPage ?? false
+      const hasUnseenArticles =
+        featuredHistoryRef.current.getUnseen(refreshedArticles).length > 0
 
-      articleKeys.forEach((key) => seenArticleKeys.add(key))
-      return true
+      setIsFeaturedRotationComplete(!hasMorePages && !hasUnseenArticles)
+    } catch (error) {
+      console.error('Featured news refresh failed:', error)
+      if (cycle === featuredCycleRef.current) {
+        setIsFeaturedRotationComplete(true)
+      }
+    } finally {
+      if (cycle === featuredCycleRef.current) {
+        setIsCheckingForNewFeatured(false)
+      }
+    }
+  }, [refetchFeatured])
+
+  const navigateToPreviousFeatured = useCallback(() => {
+    if (featuredNavigationIndex <= 0) return
+
+    const previousIndex = featuredNavigationIndex - 1
+    const previousArticle = featuredNavigationHistory[previousIndex]
+    if (!previousArticle) return
+
+    setIsFeaturedPaused(true)
+    setIsFeaturedTransitioning(false)
+    setFeaturedNavigationIndex(previousIndex)
+    setActiveFeaturedArticle(previousArticle)
+  }, [featuredNavigationHistory, featuredNavigationIndex])
+
+  const navigateToNextFeatured = useCallback(() => {
+    setIsFeaturedPaused(true)
+    setIsFeaturedTransitioning(false)
+
+    if (featuredNavigationIndex < featuredNavigationHistory.length - 1) {
+      const nextIndex = featuredNavigationIndex + 1
+      const nextArticle = featuredNavigationHistory[nextIndex]
+      if (!nextArticle) return
+
+      setFeaturedNavigationIndex(nextIndex)
+      setActiveFeaturedArticle(nextArticle)
+      return
+    }
+
+    const nextUnseenArticle = unseenFeaturedArticles[0]
+    if (nextUnseenArticle) {
+      markFeaturedAsDisplayed(nextUnseenArticle)
+      setFeaturedNavigationHistory((history) => [
+        ...history.slice(0, featuredNavigationIndex + 1),
+        nextUnseenArticle,
+      ])
+      setFeaturedNavigationIndex(featuredNavigationIndex + 1)
+      setActiveFeaturedArticle(nextUnseenArticle)
+      setHasPendingFeaturedNext(false)
+      return
+    }
+
+    if (
+      hasPendingFeaturedNext ||
+      isFetchingFeaturedNextPage ||
+      isCheckingForNewFeatured
+    ) {
+      return
+    }
+
+    if (hasNextFeaturedPage && !hasFeaturedNextPageError) {
+      setHasPendingFeaturedNext(true)
+      void fetchNextFeaturedPage()
+    } else if (!isFeaturedRotationComplete) {
+      setHasPendingFeaturedNext(true)
+      void checkForNewFeaturedArticles()
+    }
+  }, [
+    checkForNewFeaturedArticles,
+    featuredNavigationHistory,
+    featuredNavigationIndex,
+    fetchNextFeaturedPage,
+    hasFeaturedNextPageError,
+    hasNextFeaturedPage,
+    hasPendingFeaturedNext,
+    isCheckingForNewFeatured,
+    isFetchingFeaturedNextPage,
+    isFeaturedRotationComplete,
+    markFeaturedAsDisplayed,
+    unseenFeaturedArticles,
+  ])
+
+  useEffect(() => {
+    if (!hasPendingFeaturedNext) return
+
+    const nextUnseenArticle = unseenFeaturedArticles[0]
+    if (nextUnseenArticle) {
+      markFeaturedAsDisplayed(nextUnseenArticle)
+      setFeaturedNavigationHistory((history) => [
+        ...history.slice(0, featuredNavigationIndex + 1),
+        nextUnseenArticle,
+      ])
+      setFeaturedNavigationIndex(featuredNavigationIndex + 1)
+      setActiveFeaturedArticle(nextUnseenArticle)
+      setIsFeaturedTransitioning(false)
+      setHasPendingFeaturedNext(false)
+      return
+    }
+
+    if (
+      (hasFeaturedNextPageError || isFeaturedRotationComplete) &&
+      !isCheckingForNewFeatured &&
+      !isFetchingFeaturedNextPage
+    ) {
+      setHasPendingFeaturedNext(false)
+    }
+  }, [
+    featuredNavigationIndex,
+    hasFeaturedNextPageError,
+    hasPendingFeaturedNext,
+    isCheckingForNewFeatured,
+    isFetchingFeaturedNextPage,
+    isFeaturedRotationComplete,
+    markFeaturedAsDisplayed,
+    unseenFeaturedArticles,
+  ])
+
+  useEffect(() => {
+    const hasForwardHistory =
+      featuredNavigationIndex < featuredNavigationHistory.length - 1
+    if (
+      !activeFeaturedArticle ||
+      (isFeaturedRotationComplete && !hasForwardHistory) ||
+      isCheckingForNewFeatured ||
+      isFeaturedPaused ||
+      hasPendingFeaturedNext
+    ) {
+      setIsFeaturedTransitioning(false)
+      return
+    }
+
+    let transitionTimer: number | undefined
+    const rotationTimer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+
+      const nextHistoryArticle =
+        featuredNavigationHistory[featuredNavigationIndex + 1]
+      const nextUnseenArticle = nextHistoryArticle
+        ? undefined
+        : unseenFeaturedArticles[0]
+      if (!nextHistoryArticle && !nextUnseenArticle) {
+        if (hasNextFeaturedPage) {
+          if (!isFetchingFeaturedNextPage && !hasFeaturedNextPageError) {
+            void fetchNextFeaturedPage()
+          }
+        } else {
+          void checkForNewFeaturedArticles()
+        }
+        return
+      }
+
+      setIsFeaturedTransitioning(true)
+      transitionTimer = window.setTimeout(() => {
+        if (nextHistoryArticle) {
+          setFeaturedNavigationIndex(featuredNavigationIndex + 1)
+          setActiveFeaturedArticle(nextHistoryArticle)
+        } else if (nextUnseenArticle) {
+          markFeaturedAsDisplayed(nextUnseenArticle)
+          setFeaturedNavigationHistory((history) => [
+            ...history.slice(0, featuredNavigationIndex + 1),
+            nextUnseenArticle,
+          ])
+          setFeaturedNavigationIndex(featuredNavigationIndex + 1)
+          setActiveFeaturedArticle(nextUnseenArticle)
+        }
+        setIsFeaturedTransitioning(false)
+      }, TRENDING_TRANSITION_MS)
+    }, FEATURED_ROTATION_INTERVAL_MS)
+
+    return () => {
+      window.clearInterval(rotationTimer)
+      if (transitionTimer !== undefined) {
+        window.clearTimeout(transitionTimer)
+      }
+    }
+  }, [
+    activeFeaturedArticle,
+    checkForNewFeaturedArticles,
+    featuredNavigationHistory,
+    featuredNavigationIndex,
+    fetchNextFeaturedPage,
+    hasFeaturedNextPageError,
+    hasNextFeaturedPage,
+    hasPendingFeaturedNext,
+    isCheckingForNewFeatured,
+    isFetchingFeaturedNextPage,
+    isFeaturedPaused,
+    isFeaturedRotationComplete,
+    markFeaturedAsDisplayed,
+    unseenFeaturedArticles,
+  ])
+
+  useEffect(() => {
+    let minuteInterval: number | undefined
+    const firstTick = window.setTimeout(() => {
+      const updateClock = () => setClockTime(new Date())
+      updateClock()
+      minuteInterval = window.setInterval(updateClock, 60_000)
+    }, 60_000 - (Date.now() % 60_000))
+
+    return () => {
+      window.clearTimeout(firstTick)
+      if (minuteInterval !== undefined) {
+        window.clearInterval(minuteInterval)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (category) return
+    setCategories(
+      sortCategories([...new Set(
+        (data?.pages[0]?.facets?.categories ??
+          articles.map(({ category: articleCategory }) => articleCategory))
+          .filter((value): value is string => Boolean(value) && value !== 'General'),
+      )]),
+    )
+  }, [articles, category, data])
+
+  useEffect(() => {
+    const categoryNav = categoryNavRef.current
+    if (!categoryNav || !featuredCategoryLabel) return
+
+    const featuredCategoryButton = [
+      ...categoryNav.querySelectorAll<HTMLButtonElement>('button'),
+    ].find((button) => button.textContent?.trim() === featuredCategoryLabel)
+    if (!featuredCategoryButton) return
+
+    const navBounds = categoryNav.getBoundingClientRect()
+    const buttonBounds = featuredCategoryButton.getBoundingClientRect()
+    if (
+      buttonBounds.left >= navBounds.left - 1 &&
+      buttonBounds.right <= navBounds.right + 1
+    ) {
+      return
+    }
+
+    featuredCategoryButton.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth',
+      block: 'nearest',
+      inline: 'center',
     })
-  }, [articles, excludedLatestArticleKeys])
-  const pageCount = Math.ceil(latestArticles.length / LATEST_PAGE_SIZE)
+  }, [categories, featuredCategoryLabel])
+
+  useEffect(() => {
+    latestNavigationGenerationRef.current += 1
+    pageNavigationRef.current = false
+    setLatestPage(0)
+    setPendingLatestPage(null)
+  }, [category, newsUpdateVersion])
+
+  const latestArticles = articles
+  const totalArticles = data?.pages[0]?.pagination.total ?? articles.length
+  const pageCount = Math.ceil(totalArticles / latestPageSize)
+  const hasVisibleNews =
+    featuredArticle !== null || trendingArticles.length > 0 || articles.length > 0
+  const navigateLatestPage = useCallback(
+    async (requestedPage: number) => {
+      if (pageCount < 1 || pageNavigationRef.current) return
+
+      const generation = latestNavigationGenerationRef.current
+      const targetPage = ((requestedPage % pageCount) + pageCount) % pageCount
+      pageNavigationRef.current = true
+      setPendingLatestPage(targetPage)
+
+      try {
+        let loadedArticles = articles
+        let loadedLatestCount = loadedArticles.length
+
+        let canLoadMore = hasNextPage
+
+        while (
+          loadedLatestCount < (targetPage + 1) * latestPageSize &&
+          canLoadMore
+        ) {
+          if (generation !== latestNavigationGenerationRef.current) return
+
+          const result = await fetchNextPage()
+          if (generation !== latestNavigationGenerationRef.current) return
+          if (result.isFetchNextPageError || !result.data) return
+
+          const nextArticles = result.data.pages.flatMap(
+            ({ articles: pageArticles }) => pageArticles,
+          )
+          if (nextArticles.length <= loadedArticles.length) {
+            canLoadMore = false
+            break
+          }
+
+          loadedArticles = nextArticles
+          loadedLatestCount = loadedArticles.length
+          canLoadMore =
+            result.data.pages.at(-1)?.pagination.hasNextPage ?? false
+        }
+
+        if (generation === latestNavigationGenerationRef.current) {
+          setLatestPage(targetPage)
+          setPendingLatestPage(null)
+        }
+      } finally {
+        if (generation === latestNavigationGenerationRef.current) {
+          pageNavigationRef.current = false
+        }
+      }
+    },
+    [
+      articles,
+      fetchNextPage,
+      hasNextPage,
+      pageCount,
+      latestPageSize,
+    ],
+  )
   const isPageVisible = () =>
     typeof document === 'undefined' || document.visibilityState === 'visible'
 
@@ -606,90 +1032,63 @@ export function NewsDashboard() {
   }, [pageCount])
 
   useEffect(() => {
-    if (latestArticles.length <= LATEST_PAGE_SIZE) return
+    if (pageCount <= 1) return
 
     const timer = window.setInterval(() => {
-      if (isPageVisible()) {
-        setLatestPage((page) => (page + 1) % pageCount)
+      if (isPageVisible() && !isFetchingNextPage) {
+        void navigateLatestPage((latestPage + 1) % pageCount)
       }
     }, LATEST_ROTATION_INTERVAL_MS)
     return () => window.clearInterval(timer)
-  }, [latestArticles.length, pageCount])
-
-  const dateLabel = clock.toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  })
-  const timeLabel = clock.toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  }, [
+    isFetchingNextPage,
+    latestPage,
+    navigateLatestPage,
+    pageCount,
+  ])
 
   return (
-    <main className={`bg-[#030712] [background-image:radial-gradient(ellipse_at_48%_-14%,rgba(0,106,255,0.18),transparent_38%),radial-gradient(ellipse_at_92%_52%,rgba(90,36,185,0.12),transparent_26%)] text-[#f7fbff] [font-family:Inter,"Segoe_UI",Arial,sans-serif] [font-size:16px] [font-synthesis:none] [font-variant-numeric:tabular-nums] [font-optical-sizing:auto] [text-rendering:optimizeLegibility] [-webkit-font-smoothing:antialiased] [-moz-osx-font-smoothing:grayscale] ${ui.dashboard}`}>
-      <header className={ui.masthead}>
-        <a className={ui.brand} href="/" aria-label="TechFeed by Star Knowledge home">
+    <main className={'relative mx-auto grid h-[100dvh] min-h-screen w-full max-w-[2560px] grid-rows-[auto_auto_minmax(min-content,1.1fr)_auto_minmax(min-content,0.55fr)_auto] gap-[clamp(12px,1.25vh,18px)] overflow-visible bg-[linear-gradient(145deg,#080b10_0%,#111827_100%)] px-[clamp(22px,2.4vw,46px)] pb-[60px] text-[#f8fafc] [font-family:Inter,"Segoe_UI",Arial,sans-serif] [font-size:16px] [font-synthesis:none] [font-variant-numeric:tabular-nums] [font-optical-sizing:auto] [text-rendering:optimizeLegibility] [-webkit-font-smoothing:antialiased] [-moz-osx-font-smoothing:grayscale] max-[1100px]:h-auto max-[1100px]:grid-rows-[auto_auto_auto_auto_auto] max-[680px]:gap-[14px] max-[680px]:px-[14px] max-[680px]:pb-[60px] short:h-[100dvh] short:min-h-0 short:grid-rows-[64px_42px_minmax(0,1.35fr)_34px_minmax(0,0.75fr)_0px] short:gap-2 short:overflow-hidden short:px-8 short:pb-[60px] tv:h-[100dvh] tv:min-h-0 tv:max-h-[100dvh] tv:grid-rows-[64px_44px_minmax(0,1.4fr)_36px_minmax(190px,0.5fr)_0px] tv:gap-[10px] tv:overflow-hidden tv:px-[clamp(24px,1.8vw,34px)] tv:pb-[60px]'}>
+      <header className={'sticky top-0 z-20 row-start-1 -mx-[clamp(22px,2.4vw,46px)] flex min-h-[52px] items-center justify-between gap-5 border-b border-[#1d2938] bg-gradient-to-r from-[#16243a] via-[#111827] to-[#16243a] px-[clamp(22px,2.4vw,46px)] backdrop-blur-sm max-[1100px]:static max-[1100px]:row-auto max-[1100px]:grid max-[1100px]:grid-cols-[minmax(0,1fr)_auto] max-[1100px]:grid-rows-[auto_auto] max-[1100px]:gap-y-[10px] max-[680px]:-mx-[14px] max-[680px]:grid-cols-[minmax(0,1fr)_auto] max-[680px]:px-[14px] short:-mx-8 short:min-h-0 short:px-8 tv:-mx-[clamp(24px,1.8vw,34px)] tv:min-h-0 tv:gap-[18px] tv:px-[clamp(24px,1.8vw,34px)]'}>
+        <a className={'flex min-w-0 items-center gap-3 whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7bb8ff] max-[1100px]:gap-2 max-[680px]:gap-[6px] tv:gap-3'} href="/" aria-label="TechFeed by Star Knowledge home">
           <img
-            className={ui.companyLogo}
+            className={'h-16 w-auto max-w-[260px] shrink-0 object-contain max-[1100px]:h-10 max-[680px]:h-9 tv:h-16'}
             src="/star-knowledge-logo.png"
             alt="Star Knowledge"
           />
-          <span className={ui.brandDivider} />
-          <span className={ui.brandName}>Tech<span className={ui.brandAccent}>Feed</span></span>
+          <span className={'animate-brand-gradient bg-[linear-gradient(110deg,#f8fafc_0%,#a8cfff_30%,#2583f5_55%,#e98b9b_76%,#f8fafc_100%)] bg-[length:200%_100%] bg-clip-text text-[clamp(25px,2.25vw,36px)] font-bold tracking-[-0.045em] text-transparent max-[680px]:text-[22px] tv:text-[clamp(34px,2.6vw,50px)] tv:tracking-normal tv:[text-rendering:geometricPrecision]'}>TechFeed</span>
         </a>
-        <div className={ui.headerFilters}>
-          <label className={ui.searchControl}>
-            <span className={ui.searchGlyph} aria-hidden="true">⌕</span>
-            <input
-              className={ui.searchInput}
-              type="search"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.currentTarget.value)}
-              placeholder="Search technology news"
-              aria-label="Search news"
+        <div className={'ml-auto flex min-w-0 items-center gap-4 max-[1100px]:col-span-full max-[1100px]:row-start-2 max-[1100px]:m-0 max-[1100px]:w-full max-[1100px]:max-w-none max-[1100px]:justify-end max-[1100px]:gap-2 max-[680px]:h-auto max-[680px]:min-h-[42px]'}>
+          <time className={'flex shrink-0 items-center gap-2 whitespace-nowrap leading-none'} dateTime={clockTime.toISOString()}>
+            <span className={'text-[clamp(15px,1.1vw,20px)] font-bold text-[#d3d9e2] tv:text-[clamp(22px,1.55vw,30px)]'}>
+              {LOCAL_DATE_FORMATTER.format(clockTime)}
+            </span>
+            <span className={'text-[clamp(14px,1vw,18px)] text-[#657388] tv:text-[clamp(18px,1.3vw,24px)]'} aria-hidden="true">
+              |
+            </span>
+            <span className={'text-[clamp(15px,1.05vw,19px)] font-bold text-[#e2e8f0] tv:text-[clamp(22px,1.55vw,30px)]'}>
+              {LOCAL_TIME_FORMATTER.format(clockTime)}
+            </span>
+          </time>
+          <span
+            className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-[#ff364c] bg-transparent px-3 text-[15px] font-bold tracking-[0.04em] text-[#ff4057] max-[680px]:h-8 max-[680px]:px-[10px] max-[680px]:text-[13px] tv:h-11 tv:px-4 tv:text-[clamp(18px,1.25vw,24px)] ${hasFeedError ? 'border-[#a84955] bg-[#24161b] text-[#f0cbd1]' : ''}`}
+            role="status"
+            aria-label={hasFeedError ? 'News feed issue' : 'News feed live'}
+          >
+            <span
+              className={`${'h-[9px] w-[9px] rounded-full bg-[#ff364c] max-[680px]:h-2 max-[680px]:w-2 tv:h-3 tv:w-3'} ${
+                hasFeedError ? 'bg-[#e56a7b]' : 'animate-pulse'
+              }`}
+              aria-hidden="true"
             />
-            {searchInput ? (
-              <button
-                className={ui.clearSearch}
-                type="button"
-                onClick={() => setSearchInput('')}
-                aria-label="Clear search"
-              >
-                ×
-              </button>
-            ) : null}
-          </label>
-          <label className={ui.sourceControl}>
-            <span className="sr-only">Filter by source</span>
-            <select
-              className={ui.sourceSelect}
-              value={source}
-              onChange={(event) => setSource(event.currentTarget.value)}
-              aria-label="Filter by news source"
-            >
-              <option value="">All sources</option>
-              {knownSources.map((sourceName) => (
-                <option key={sourceName} value={sourceName}>{sourceName}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div className={ui.liveClock}>
-          <span className={`${ui.liveBadge} ${isError ? ui.liveBadgeError : ''}`}>
-            <span className={ui.liveDot} />
-            {isError ? 'FEED ISSUE' : 'LIVE NEWS'}
+            {hasFeedError ? 'FEED ISSUE' : 'LIVE'}
           </span>
-          <span className={`${ui.clockDivider} ${ui.firstClockDivider}`} />
-          <span className={ui.dateLabel}>{dateLabel}</span>
-          <span className={ui.clockDivider} />
-          <time className={ui.timeLabel}>{timeLabel}</time>
         </div>
       </header>
 
-      <nav className={ui.categoryStrip} aria-label="Technology news categories">
+      <nav className={'row-start-2 flex min-w-0 items-center gap-2 border-b border-[#1d2938] max-[1100px]:row-auto max-[680px]:-mx-[14px] max-[680px]:px-1 short:min-h-0'} aria-label="Technology news categories">
         <button
-          className={ui.categoryScroll}
+          className={'grid h-9 w-8 shrink-0 place-items-center rounded-md border border-[#252d38] bg-[#141922] text-[22px] leading-[0.8] text-[#a1aab8] transition-colors hover:bg-[#1b2431] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7bb8ff] max-[1100px]:h-9 max-[1100px]:w-[32px] tv:hidden'}
           type="button"
           aria-label="Scroll categories left"
           onClick={() => categoryNavRef.current?.scrollBy({ left: -560, behavior: 'smooth' })}
@@ -697,7 +1096,7 @@ export function NewsDashboard() {
           ‹
         </button>
         <div
-          className={ui.categoryNav}
+          className={'flex min-h-[48px] min-w-0 flex-1 items-center justify-between gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-[1100px]:min-h-[48px] max-[680px]:px-0 short:min-h-0 tv:min-h-0 tv:gap-1'}
           ref={categoryNavRef}
           onKeyDown={(event) => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
@@ -713,94 +1112,115 @@ export function NewsDashboard() {
           }}
         >
           <button
-            className={`${ui.categoryButton} ${!category ? ui.categorySelected : ''}`}
+            className={`${'flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-[clamp(8px,0.8vw,12px)] text-[clamp(13px,0.95vw,16px)] font-semibold text-[#d3d9e2] transition-colors duration-150 hover:bg-[#141922] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7bb8ff] max-[1100px]:min-h-9 max-[1100px]:rounded-md max-[1100px]:px-[10px] max-[680px]:px-[9px] short:min-h-8 tv:min-h-10 tv:px-[clamp(8px,0.65vw,12px)] tv:text-[clamp(16px,1.25vw,24px)]'} ${!category ? 'border-[#2583f5] bg-[#0875ed] text-white' : ''}`}
             type="button"
             aria-pressed={!category}
             onClick={() => setCategory(undefined)}
           >
-            <span aria-hidden="true">▦</span> All News
+            All
           </button>
           {categories.map((value) => (
             <button
-              className={`${ui.categoryButton} ${category === value ? ui.categorySelected : ''}`}
+              className={`${'flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-[clamp(8px,0.8vw,12px)] text-[clamp(13px,0.95vw,16px)] font-semibold text-[#d3d9e2] transition-colors duration-150 hover:bg-[#141922] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7bb8ff] max-[1100px]:min-h-9 max-[1100px]:rounded-md max-[1100px]:px-[10px] max-[680px]:px-[9px] short:min-h-8 tv:min-h-10 tv:px-[clamp(8px,0.65vw,12px)] tv:text-[clamp(16px,1.25vw,24px)]'} ${
+                category === value ? 'border-[#2583f5] bg-[#0875ed] text-white' : ''
+              } ${
+                featuredArticle?.category &&
+                getCategoryLabel(featuredArticle.category) === getCategoryLabel(value)
+                  ? 'relative after:absolute after:inset-x-2 after:bottom-0 after:h-[2px] after:rounded-full after:bg-[#7bb8ff] after:content-[""]'
+                  : ''
+              }`}
               type="button"
               key={value}
               aria-pressed={category === value}
+              aria-current={
+                featuredArticle?.category &&
+                getCategoryLabel(featuredArticle.category) === getCategoryLabel(value)
+                  ? 'true'
+                  : undefined
+              }
               onClick={() => setCategory(value)}
             >
-              <span aria-hidden="true">✧</span> {getCategoryLabel(value)}
+              {getCategoryLabel(value)}
             </button>
           ))}
         </div>
         <button
-          className={ui.categoryScroll}
+          className={'grid h-9 w-8 shrink-0 place-items-center rounded-md border border-[#252d38] bg-[#141922] text-[22px] leading-[0.8] text-[#a1aab8] transition-colors hover:bg-[#1b2431] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7bb8ff] max-[1100px]:h-9 max-[1100px]:w-[32px] tv:hidden'}
           type="button"
           aria-label="Scroll categories right"
           onClick={() => categoryNavRef.current?.scrollBy({ left: 560, behavior: 'smooth' })}
         >
           ›
         </button>
-        <button
-          className={ui.refreshButton}
-          type="button"
-          onClick={() => { void refetch() }}
-          disabled={isFetching}
-          aria-label="Refresh news"
-        >
-          <span className={`${ui.refreshGlyph} ${isFetching ? ui.refreshSpinning : ''}`} aria-hidden="true">↻</span>
-        </button>
       </nav>
 
-      {isError ? (
-        <div className={ui.feedAlert} role="alert">
+      {hasFeedError ? (
+        <div className={'absolute right-[clamp(22px,2.4vw,46px)] left-[clamp(22px,2.4vw,46px)] top-[16%] z-[5] flex items-center justify-between gap-4 rounded-lg border border-[#74404a] bg-[#24161b] px-4 py-[11px] text-sm text-[#f0cbd1] tv:text-[20px]'} role="alert">
           <span>
             News feed unavailable: {error instanceof Error ? error.message : 'check the API connection.'}
           </span>
-          <button className={ui.alertButton} type="button" onClick={() => { void refetch() }}>Retry</button>
+          <button
+            className={'rounded-lg border border-[#315d91] bg-[#172a40] px-[13px] py-2 font-semibold text-[#dceaff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7bb8ff]'}
+            type="button"
+            onClick={() => {
+              if (isFetchNextPageError && pendingLatestPage !== null) {
+                void navigateLatestPage(pendingLatestPage)
+              } else {
+                void refetch()
+              }
+            }}
+          >
+            Retry
+          </button>
         </div>
       ) : null}
 
       {isPending ? (
-        <div className={ui.dashboardLoading} aria-busy="true" aria-label="Loading news">
-          <div className={`${ui.loadingBlock} ${ui.loadingFeature} max-[680px]:col-start-1 max-[680px]:row-auto`} />
-          <div className={`${ui.loadingBlock} ${ui.loadingSecondary} max-[680px]:col-start-1 max-[680px]:row-auto`} />
-          <div className={`${ui.loadingBlock} ${ui.loadingLatest} max-[680px]:col-start-1 max-[680px]:row-auto`} />
+        <div className={'row-span-3 row-start-3 grid min-h-0 grid-cols-[2.3fr_1fr] grid-rows-[1.4fr_1fr] gap-[18px] max-[1100px]:row-auto max-[1100px]:min-h-[540px] max-[680px]:min-h-[760px] max-[680px]:grid-cols-1 max-[680px]:grid-rows-[330px_280px_170px]'} aria-busy="true" aria-label="Loading news">
+          <div className={`${'rounded-2xl border border-[#252d38] bg-[linear-gradient(100deg,#141922,#1b2431,#141922)] [background-size:200%_100%] animate-shimmer'} ${'row-span-2'} max-[680px]:col-start-1 max-[680px]:row-auto`} />
+          <div className={`${'rounded-2xl border border-[#252d38] bg-[linear-gradient(100deg,#141922,#1b2431,#141922)] [background-size:200%_100%] animate-shimmer'} ${'col-start-2'} max-[680px]:col-start-1 max-[680px]:row-auto`} />
+          <div className={`${'rounded-2xl border border-[#252d38] bg-[linear-gradient(100deg,#141922,#1b2431,#141922)] [background-size:200%_100%] animate-shimmer'} ${'col-start-2 row-start-2'} max-[680px]:col-start-1 max-[680px]:row-auto`} />
         </div>
-      ) : featuredArticle ? (
+      ) : hasVisibleNews ? (
         <>
-          <section className={ui.featureLayout} aria-label="Featured and trending news">
-            <FeatureStory key={featuredArticle.id} article={featuredArticle} />
+          <section className={'row-start-3 flex min-h-[480px] items-stretch gap-[clamp(16px,1.5vw,28px)] max-[1100px]:row-auto max-[1100px]:min-h-[520px] min-[681px]:max-[860px]:min-h-0 min-[681px]:max-[860px]:flex-col max-[680px]:min-h-0 max-[680px]:flex-col max-[680px]:items-stretch short:min-h-0 tv:min-h-0 tv:gap-4'} aria-label="Featured and trending news">
+            <FeatureStory
+              article={featuredArticle}
+              isTransitioning={isFeaturedTransitioning}
+              isPaused={isFeaturedPaused}
+              canGoPrevious={canGoToPreviousFeatured}
+              canGoNext={canGoToNextFeatured}
+              onPrevious={navigateToPreviousFeatured}
+              onNext={navigateToNextFeatured}
+              onTogglePause={() =>
+                setIsFeaturedPaused((paused) => !paused)
+              }
+            />
             <TrendingPanel articles={trendingArticles} />
           </section>
           <LatestNews
             articles={latestArticles}
             page={latestPage}
-            pageCount={pageCount}
-            onPageChange={setLatestPage}
+            pageSize={latestPageSize}
+            isLoadingMore={isFetchingNextPage}
           />
         </>
       ) : !isError ? (
-        <section className={ui.emptyFeed}>
-          <span className={ui.emptySignal} aria-hidden="true">⌁</span>
-          <h1 className={ui.emptyTitle}>
-            {search || source
-              ? 'No matching news found'
-              : category
-                ? 'No news in this category'
-                : 'No news available right now'}
+        <section className={'row-span-3 row-start-3 grid content-center justify-items-center gap-[10px] text-center max-[1100px]:row-auto'}>
+          <span className={'text-[60px] text-[#8fb8e8]'} aria-hidden="true">⌁</span>
+          <h1 className={'m-0 text-[clamp(26px,2vw,40px)] tv:text-[52px]'}>
+            {category ? 'No news in this category' : 'No news available right now'}
           </h1>
-          <p className={ui.emptyDescription}>
-            {search || source
-              ? 'Try adjusting your search or source filter.'
-              : 'New stories will appear here when the feed updates.'}
+          <p className={'m-0 font-medium text-[#a7b3c8] tv:text-[24px]'}>
+            New stories will appear here when the feed updates.
           </p>
           {category ? (
-            <button className={ui.alertButton} type="button" onClick={() => setCategory(undefined)}>View all news</button>
+            <button className={'rounded-lg border border-[#315d91] bg-[#172a40] px-[13px] py-2 font-semibold text-[#dceaff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7bb8ff]'} type="button" onClick={() => setCategory(undefined)}>View all news</button>
           ) : null}
         </section>
       ) : null}
 
-      <footer className={ui.footer}>
+      <footer className={'row-start-6 flex min-h-[18px] items-center justify-between text-[clamp(10px,0.76vw,14px)] text-[#8795aa] max-[1100px]:row-auto max-[680px]:text-[9px] short:hidden tv:hidden'}>
         <span>{isFetching ? 'Updating feed…' : 'TechFeed · Live technology briefing'}</span>
         <span>
           {lastUpdated
@@ -808,6 +1228,7 @@ export function NewsDashboard() {
             : 'Waiting for first update'}
         </span>
       </footer>
+      <LiveTicker articles={articles} />
     </main>
   )
 }

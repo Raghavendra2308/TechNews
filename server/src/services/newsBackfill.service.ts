@@ -5,6 +5,7 @@ import {
   updateNewsCategories,
 } from '../models/news.model';
 import { categorizeNews } from './newsCategory.service';
+import { invalidateNewsQueryCache } from './newsQuery.service';
 
 export const backfillNewsCategories = async (): Promise<void> => {
   try {
@@ -33,6 +34,10 @@ export const backfillNewsCategories = async (): Promise<void> => {
       .map(({ id }) => id);
     const reclassifiedCount =
       await reclassifyBusinessNewsAsLayoffs(layoffsIds);
+
+    if (updatedCount > 0 || reclassifiedCount > 0) {
+      invalidateNewsQueryCache();
+    }
 
     console.log(
       `Updated categories for ${updatedCount} articles; reclassified ${reclassifiedCount} layoff articles.`,

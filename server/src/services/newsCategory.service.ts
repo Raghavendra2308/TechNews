@@ -3,6 +3,41 @@ const LAYOFF_TERMS =
 const JOB_REDUCTION_TERMS =
   /\b(cut(?:s|ting)? jobs|cut(?:s|ting)? \d[\d,]* (?:jobs|roles|positions)|(?:workforce|headcount|employee|staff) reductions?|positions? eliminated|roles? eliminated)\b/;
 
+const TECHNOLOGY_SIGNALS =
+  /\b(technology|technologies|tech|software|hardware|artificial intelligence|machine learning|deep learning|neural network|language model|ai model|robotics?|automation|cybersecurity|cyber attack|malware|ransomware|data breach|vulnerability|semiconductors?|microchips?|processors?|cpus?|gpus?|npus?|chips?|cloud computing|cloud region|cloud services?|cloud storage|cloud infrastructure|data cent(?:er|re)|kubernetes|serverless|phones?|smartphones?|mobile devices?|tablets?|laptops?|macbooks?|pixel|snapdragon|foldable|wearables?|smartwatches?|gadgets?|consumer electronics|operating systems?|programming|developer tools?|source code|open.source|apis?|browsers?|apps?|gaming|video games|graphics|drivers?|podcasts?|streaming|digital payments?|fintech|blockchain|cryptocurrenc(?:y|ies)|bitcoin|ethereum|telecommunications?|telecom|broadband|5g|6g|satellites?|spacecraft|rockets?|robotaxis|electric vehicles?|autonomous driving|biotech|biotechnology|health.?tech|medical devices?|gene editing|crispr|quantum computing|virtual reality|augmented reality|spatial computing|database|network security|screen sharing|encryption|web3)\b/i;
+const TECHNOLOGY_COMPANIES =
+  /\b(apple|alphabet|google|microsoft|meta|amazon|openai|anthropic|nvidia|intel|amd|qualcomm|samsung|tesla|spacex|oracle|adobe|netflix|spotify|zoom|salesforce|cloudflare|uber|waymo|x\.?ai|bytedance|tiktok|arm|tsmc|broadcom|github|mozilla|linux|mongodb|stripe|paypal)\b/i;
+const TECHNOLOGY_COMPANY_EVENTS =
+  /\b(announc(?:es|ed|ement)|launch(?:es|ed)?|unveil(?:s|ed)?|releas(?:es|ed)|introduc(?:es|ed)|acquir(?:es|ed)|acquisition|merger|fund(?:s|ed|ing)|rais(?:es|ed)|invest(?:s|ed|ment)|layoffs?|laid off|job cuts?|earnings|revenue|lawsuit|court|regulat(?:ion|ory)|ban(?:s|ned)?|policy|appoint(?:s|ed)|ceo|chief executive|partnership|expan(?:ds|ded)|rolls out|tests?|updat(?:es|ed)|adds?|opens?|recall(?:s|ed)?)\b/i;
+
+export const isTechnologyNews = (
+  title: string,
+  description: string | null,
+): boolean => {
+  const text = `${title} ${description ?? ""}`;
+
+  return (
+    TECHNOLOGY_SIGNALS.test(text) ||
+    (TECHNOLOGY_COMPANIES.test(text) &&
+      TECHNOLOGY_COMPANY_EVENTS.test(text))
+  );
+};
+
+export const getTechnologyRelevanceScore = (
+  title: string,
+  description: string | null,
+): number => {
+  const titleHasTechnologySignal = TECHNOLOGY_SIGNALS.test(title);
+  const descriptionHasTechnologySignal = TECHNOLOGY_SIGNALS.test(
+    description ?? "",
+  );
+
+  if (titleHasTechnologySignal && descriptionHasTechnologySignal) return 1;
+  if (titleHasTechnologySignal) return 0.9;
+  if (descriptionHasTechnologySignal) return 0.7;
+  return TECHNOLOGY_COMPANIES.test(`${title} ${description ?? ""}`) ? 0.65 : 0;
+};
+
 export const isTechRelatedCategory = (category: string): boolean =>
   category !== "General";
 
@@ -557,7 +592,7 @@ export const categorizeNews = (title: string, description: string | null): strin
   ) {
     return "Technology Policy & Regulations";
   }
-  return "General"; 
+  return isTechnologyNews(title, description) ? "Technology News" : "General";
 
 };
 

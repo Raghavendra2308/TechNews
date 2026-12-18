@@ -1,4 +1,4 @@
-interface NewsArticleCandidate {
+export interface NewsArticleCandidate {
   id: number;
   title: string;
   description: string | null;
@@ -8,6 +8,17 @@ interface NewsArticleCandidate {
   source: {
     name: string;
   };
+}
+
+export interface NewsEventCoverage<T> {
+  article: T;
+  sourceCoverage: number;
+  latestPublishedAt?: Date;
+}
+
+export interface NewsEventGroup<T> extends NewsEventCoverage<T> {
+  members: T[];
+  latestPublishedAt: Date;
 }
 
 interface ArticleFeatures {
@@ -22,12 +33,14 @@ interface ArticleFeatures {
 interface PreparedArticle<T extends NewsArticleCandidate> {
   article: T;
   features: ArticleFeatures;
+  normalizedUrl: string | null;
 }
 
 interface ArticleGroup<T extends NewsArticleCandidate> {
   anchor: PreparedArticle<T>;
   members: PreparedArticle<T>[];
   representative: PreparedArticle<T>;
+  order: number;
 }
 
 const STOP_WORDS = new Set([
@@ -250,6 +263,32 @@ const extractEntities = (value: string): Set<string> => {
   );
 };
 
+const normalizeArticleUrl = (value: string): string | null => {
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+
+    url.protocol = "https:";
+    url.hostname = url.hostname.toLowerCase().replace(/^www\./, "");
+    url.port = "";
+    url.hash = "";
+    url.pathname = url.pathname.replace(/\/+$/, "") || "/";
+    for (const key of [...url.searchParams.keys()]) {
+      if (
+        /^utm_/i.test(key) ||
+        /^(fbclid|gclid|dclid|mc_cid|mc_eid|ref|ref_src)$/i.test(key)
+      ) {
+        url.searchParams.delete(key);
+      }
+    }
+    url.searchParams.sort();
+
+    return `${url.hostname}${url.pathname}${url.search}`;
+  } catch {
+    return null;
+  }
+};
+
 const getModelIdentifiers = (tokens: Set<string>): Set<string> =>
   new Set(
     [...tokens].filter(
@@ -322,10 +361,10 @@ const getDuplicateScore = (
   right: PreparedArticle<NewsArticleCandidate>,
 ): number | null => {
   if (
-    left.article.source.name.trim().toLowerCase() ===
-    right.article.source.name.trim().toLowerCase()
+    left.normalizedUrl !== null &&
+    left.normalizedUrl === right.normalizedUrl
   ) {
-    return null;
+    return 2;
   }
 
   const commonEventCount = intersectionSize(
@@ -433,34 +472,51 @@ const compareByPublicationDate = (
   right.publishedAt.getTime() - left.publishedAt.getTime() ||
   right.id - left.id;
 
-export const deduplicateNewsEvents = <
+export const groupNewsEventsWithMembers = <
   T extends NewsArticleCandidate,
 >(
   articles: T[],
-): T[] => {
+): NewsEventGroup<T>[] => {
   const preparedArticles = articles
     .map((article) => ({
       article,
       features: buildFeatures(article),
+      normalizedUrl: normalizeArticleUrl(article.url),
     }))
     .sort((left, right) =>
       compareByPublicationDate(left.article, right.article),
     );
   const groups: Array<ArticleGroup<T>> = [];
+  const groupsByFeature = new Map<string, Set<ArticleGroup<T>>>();
 
   for (const candidate of preparedArticles) {
-    const matchingGroups = groups
-      .filter(
-        (group) =>
-          !group.members.some(
-            ({ article }) =>
-              article.source.name.trim().toLowerCase() ===
-              candidate.article.source.name.trim().toLowerCase(),
-          ),
-      )
+    const candidateGroups = new Set<ArticleGroup<T>>();
+    const candidateFeatures = new Set([
+      ...candidate.features.titleTokens,
+      ...candidate.features.entities,
+      ...candidate.features.anchors,
+      ...(candidate.normalizedUrl
+        ? [`url:${candidate.normalizedUrl}`]
+        : []),
+    ]);
+
+    for (const feature of candidateFeatures) {
+      for (const group of groupsByFeature.get(feature) ?? []) {
+        candidateGroups.add(group);
+      }
+    }
+
+    const matchingGroups = [...candidateGroups]
+      .sort((left, right) => left.order - right.order)
       .map((group) => ({
         group,
-        score: getDuplicateScore(group.anchor, candidate),
+        score: group.members.some(
+          ({ normalizedUrl }) =>
+            normalizedUrl !== null &&
+            normalizedUrl === candidate.normalizedUrl,
+        )
+          ? 2
+          : getDuplicateScore(group.anchor, candidate),
       }))
       .filter(
         (match): match is { group: ArticleGroup<T>; score: number } =>
@@ -476,15 +532,40 @@ export const deduplicateNewsEvents = <
       bestMatch.score - secondBestMatch.score < 0.05;
 
     if (!bestMatch || isAmbiguousMatch) {
-      groups.push({
+      const group: ArticleGroup<T> = {
         anchor: candidate,
         members: [candidate],
         representative: candidate,
-      });
+        order: groups.length,
+      };
+      groups.push(group);
+
+      const anchorFeatures = new Set([
+        ...candidate.features.titleTokens,
+        ...candidate.features.entities,
+        ...candidate.features.anchors,
+      ]);
+      for (const feature of anchorFeatures) {
+        const indexedGroups = groupsByFeature.get(feature) ?? new Set();
+        indexedGroups.add(group);
+        groupsByFeature.set(feature, indexedGroups);
+      }
+      if (candidate.normalizedUrl) {
+        const urlFeature = `url:${candidate.normalizedUrl}`;
+        const indexedGroups = groupsByFeature.get(urlFeature) ?? new Set();
+        indexedGroups.add(group);
+        groupsByFeature.set(urlFeature, indexedGroups);
+      }
       continue;
     }
 
     bestMatch.group.members.push(candidate);
+    if (candidate.normalizedUrl) {
+      const urlFeature = `url:${candidate.normalizedUrl}`;
+      const indexedGroups = groupsByFeature.get(urlFeature) ?? new Set();
+      indexedGroups.add(bestMatch.group);
+      groupsByFeature.set(urlFeature, indexedGroups);
+    }
     if (
       getRepresentativeQuality(candidate.article) >
       getRepresentativeQuality(bestMatch.group.representative.article)
@@ -494,9 +575,75 @@ export const deduplicateNewsEvents = <
   }
 
   return groups
-    .map(({ representative }) => representative.article)
-    .sort(compareByPublicationDate);
+    .map(({ representative, members }) => ({
+      article: representative.article,
+      sourceCoverage: new Set(
+        members.map(({ article }) => article.source.name.trim().toLowerCase()),
+      ).size,
+      latestPublishedAt: members[0].article.publishedAt,
+      members: members.map(({ article }) => article),
+    }))
+    .sort((left, right) =>
+      compareByPublicationDate(left.article, right.article),
+    );
 };
+
+export const deduplicateNewsEventsWithCoverage = <
+  T extends NewsArticleCandidate,
+>(
+  articles: T[],
+): NewsEventCoverage<T>[] =>
+  groupNewsEventsWithMembers(articles).map(
+    ({ article, sourceCoverage }) => ({ article, sourceCoverage }),
+  );
+
+export const deduplicateNewsEvents = <T extends NewsArticleCandidate>(
+  articles: T[],
+): T[] =>
+  deduplicateNewsEventsWithCoverage(articles).map(({ article }) => article);
+
+const TRENDING_RECENCY_WEIGHT = 0.7;
+const TRENDING_COVERAGE_WEIGHT = 0.3;
+const TRENDING_RECENCY_DECAY_HOURS = 48;
+const TRENDING_COVERAGE_CAP = 5;
+
+export const rankNewsEventsByRecencyAndCoverage = <
+  T extends NewsArticleCandidate,
+>(
+  events: NewsEventCoverage<T>[],
+  now: Date = new Date(),
+  limit = 6,
+): NewsEventCoverage<T>[] =>
+  events
+    .map((event) => {
+      const ageHours = Math.max(
+        0,
+        now.getTime() -
+          (event.latestPublishedAt ?? event.article.publishedAt).getTime(),
+      ) / 3_600_000;
+      const recencyScore = Math.exp(
+        -ageHours / TRENDING_RECENCY_DECAY_HOURS,
+      );
+      const coverageScore = Math.min(
+        Math.log2(Math.max(1, event.sourceCoverage)) /
+          Math.log2(TRENDING_COVERAGE_CAP),
+        1,
+      );
+
+      return {
+        ...event,
+        rankingScore:
+          TRENDING_RECENCY_WEIGHT * recencyScore +
+          TRENDING_COVERAGE_WEIGHT * coverageScore,
+      };
+    })
+    .sort(
+      (left, right) =>
+        right.rankingScore - left.rankingScore ||
+        compareByPublicationDate(left.article, right.article),
+    )
+    .slice(0, limit)
+    .map(({ article, sourceCoverage }) => ({ article, sourceCoverage }));
 
 export const deduplicateAndPaginateNews = <
   T extends NewsArticleCandidate,
@@ -504,8 +651,13 @@ export const deduplicateAndPaginateNews = <
   articles: T[],
   page: number,
   limit: number,
+) => paginateNewsArticles(deduplicateNewsEvents(articles), page, limit);
+
+export const paginateNewsArticles = <T>(
+  uniqueArticles: T[],
+  page: number,
+  limit: number,
 ) => {
-  const uniqueArticles = deduplicateNewsEvents(articles);
   const total = uniqueArticles.length;
   const totalPages = Math.ceil(total / limit);
 
