@@ -412,7 +412,7 @@ function TrendingPanel({
         <div>
           <h2 className={'m-0 text-[clamp(22px,1.7vw,32px)] font-bold tracking-[-0.03em] tv:text-[clamp(28px,2.2vw,42px)]'}>Trending Now</h2>
           <p className={'mt-[4px] mb-0 text-[clamp(11px,0.78vw,14px)] font-medium text-[#a1aab8] tv:mt-1 tv:text-[clamp(14px,1.05vw,20px)]'}>
-            Only stories covered by 3+ sources, ranked by recency
+            Stories covered by 2+ sources, ranked by recency
           </p>
         </div>
       </div>
@@ -450,7 +450,7 @@ function TrendingPanel({
         </ol>
       ) : (
         <p className={'relative z-[2] m-auto max-w-[34ch] text-center text-[clamp(13px,0.9vw,16px)] leading-relaxed text-[#a1aab8]'}>
-          No recent stories covered by 3+ sources are available.
+          No recent stories covered by 2+ sources are available.
         </p>
       )}
     </aside>
@@ -497,17 +497,17 @@ function LatestNews({
               />
               <div className={'space-starfield space-starfield--latest'} aria-hidden="true" />
               <a
-                className={'absolute inset-0 z-[2] flex min-h-0 min-w-0 flex-col justify-end gap-[8px] p-[clamp(14px,1.2vw,22px)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-6px] focus-visible:outline-[#7bb8ff] short:gap-1 short:px-3 short:py-[10px] cast:gap-[6px] cast:px-5 cast:py-[14px] tv:gap-2 tv:px-5 tv:py-4'}
+                className={'absolute inset-0 z-[2] flex min-h-0 min-w-0 flex-col justify-end gap-[8px] p-[clamp(14px,1.2vw,22px)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-6px] focus-visible:outline-[#7bb8ff] short:gap-1 short:px-3 short:py-[10px] cast:gap-1 cast:px-5 cast:py-2 tv:gap-2 tv:px-5 tv:py-4'}
                 href={article.url}
                 target="_blank"
                 rel="noreferrer"
                 aria-label={`Read ${article.title} from ${article.source.name}`}
               >
-                <span className={'inline-flex w-fit max-w-full self-start items-center rounded-full border border-[rgba(110,175,255,0.28)] bg-[rgba(37,131,245,0.16)] px-[10px] py-[4px] text-[clamp(10px,0.76vw,13px)] font-semibold leading-tight tracking-[0.02em] text-[#a6ceff] [overflow-wrap:anywhere] short:text-[10px] cast:text-base tv:px-3 tv:py-1.5 tv:text-[clamp(17px,1.45vw,28px)]'}>
+                <span className={'inline-flex w-fit max-w-full self-start items-center rounded-full border border-[rgba(110,175,255,0.28)] bg-[rgba(37,131,245,0.16)] px-[10px] py-[4px] text-[clamp(10px,0.76vw,13px)] font-semibold leading-tight tracking-[0.02em] text-[#a6ceff] [overflow-wrap:anywhere] short:text-[10px] cast:px-2 cast:py-[3px] cast:text-[13px] tv:px-3 tv:py-1.5 tv:text-[clamp(17px,1.45vw,28px)]'}>
                   {article.category ? getCategoryLabel(article.category) : 'Technology'}
                 </span>
                 <h3
-                  className={`latest-display-type line-clamp-none m-0 w-full min-w-0 [overflow-wrap:anywhere] whitespace-normal text-[clamp(16px,1.2vw,23px)] font-semibold leading-[1.22] tracking-[-0.015em] short:text-[clamp(15px,1.1vw,18px)] cast:leading-[1.1] tv:tracking-normal tv:[text-rendering:geometricPrecision] tv:[-webkit-font-smoothing:auto] tv:[backface-visibility:hidden] tv:leading-[1.08] ${
+                  className={`latest-display-type line-clamp-none m-0 w-full min-w-0 [overflow-wrap:anywhere] whitespace-normal text-[clamp(16px,1.2vw,23px)] font-semibold leading-[1.22] tracking-[-0.015em] short:text-[clamp(15px,1.1vw,18px)] cast:line-clamp-2 cast:text-[clamp(18px,1.6vw,22px)] cast:leading-[1.1] tv:tracking-normal tv:[text-rendering:geometricPrecision] tv:[-webkit-font-smoothing:auto] tv:[backface-visibility:hidden] tv:leading-[1.08] ${
                     article.title.length > 140
                       ? 'text-[clamp(15px,0.95vw,18px)] cast:text-[22px] tv:text-[clamp(26px,2.1vw,40px)]'
                       : article.title.length > 90
@@ -517,7 +517,7 @@ function LatestNews({
                 >
                   {article.title}
                 </h3>
-                <ArticleMeta article={article} className={'gap-x-2 gap-y-1 text-[clamp(10px,0.76vw,13px)] font-medium text-[#aab7ca] [&>span:first-child]:font-medium [&>span:first-child]:text-[#dce6f2] [&>time]:font-medium [&>time]:text-[#aab7ca] short:text-[10px] cast:text-base tv:gap-x-3 tv:text-[clamp(15px,1.25vw,24px)]'} />
+                <ArticleMeta article={article} className={'gap-x-2 gap-y-1 text-[clamp(10px,0.76vw,13px)] font-medium text-[#aab7ca] [&>span:first-child]:font-medium [&>span:first-child]:text-[#dce6f2] [&>time]:font-medium [&>time]:text-[#aab7ca] short:text-[10px] cast:gap-x-2 cast:text-[13px] tv:gap-x-3 tv:text-[clamp(15px,1.25vw,24px)]'} />
               </a>
             </article>
           ))}

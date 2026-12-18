@@ -74,7 +74,7 @@ describe("news section date windows", () => {
     assert.equal(window.now.toISOString(), now.toISOString());
   });
 
-  it("keeps Latest and Trending behavior while Featuring unique events from the full window", () => {
+  it("includes same-day multi-source stories in Trending", () => {
     const now = new Date("2026-12-17T10:30:00.000Z");
     const dateWindow = getNewsDateWindow(now);
     const todayStart = dateWindow.todayStart;
@@ -167,9 +167,18 @@ describe("news section date windows", () => {
       sections.latestArticles.map(({ id }) => id),
       [5, 4, 13],
     );
-    assert.equal(sections.trending.length, 1);
-    assert.equal(sections.trending[0].sourceCoverage, 3);
-    assert.ok([6, 7, 8, 14].includes(sections.trending[0].article.id));
+    assert.equal(sections.trending.length, 2);
+    assert.ok(
+      sections.trending.some(
+        ({ article, sourceCoverage }) =>
+          article.title === todayEvent && sourceCoverage === 3,
+      ),
+    );
+    assert.ok(
+      sections.trending.some(
+        ({ article }) => article.title === trendingEvent,
+      ),
+    );
     assert.ok(sections.featuredArticles.length > 0);
     assert.ok(sections.featuredArticles.every(
       ({ publishedAt }) =>
@@ -186,19 +195,15 @@ describe("news section date windows", () => {
     );
 
     const latestIds = new Set(sections.latestArticles.map(({ id }) => id));
-    const trendingIds = new Set(
-      sections.trending.map(({ article }) => article.id),
-    );
     const featuredIds = new Set(sections.featuredArticles.map(({ id }) => id));
     assert.equal(featuredIds.size, sections.featuredArticles.length);
     assert.equal(latestIds.has(4), true);
     assert.equal(latestIds.has(5), true);
-    assert.equal([...latestIds].some((id) => trendingIds.has(id)), false);
     assert.ok(!featuredIds.has(11));
     assert.ok(!featuredIds.has(12));
   });
 
-  it("only includes Trending events covered by at least three distinct sources", () => {
+  it("includes Trending events covered by at least two distinct sources", () => {
     const now = new Date("2026-12-17T10:30:00.000Z");
     const dateWindow = getNewsDateWindow(now);
     const yesterday = new Date(dateWindow.todayStart.getTime() - 60 * 60_000);
@@ -208,13 +213,27 @@ describe("news section date windows", () => {
       makeArticle(33, "Adobe announces new creative software tools", "Publisher C", yesterday),
       makeArticle(34, "Adobe announces new creative software tools", "Publisher D", yesterday),
       makeArticle(35, "Adobe announces new creative software tools", "Publisher E", yesterday),
+      makeArticle(36, "Intel announces a new processor family", "Publisher F", yesterday),
     ];
 
     const sections = selectNewsSections(articles, dateWindow);
 
-    assert.equal(sections.trending.length, 1);
-    assert.equal(sections.trending[0].sourceCoverage, 3);
-    assert.ok([33, 34, 35].includes(sections.trending[0].article.id));
+    assert.equal(sections.trending.length, 2);
+    assert.deepEqual(
+      sections.trending.map(({ sourceCoverage }) => sourceCoverage),
+      [3, 2],
+    );
+    assert.ok(
+      sections.trending.some(
+        ({ article }) =>
+          article.title === "Samsung details new foldable phone design",
+      ),
+    );
+    assert.ok(
+      !sections.trending.some(
+        ({ article }) => article.title === "Intel announces a new processor family",
+      ),
+    );
   });
 
   it("moves a same-day story into Featured on the next Asia/Kolkata day", () => {

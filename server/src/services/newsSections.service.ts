@@ -10,6 +10,7 @@ import {
 } from "./newsCategory.service";
 
 const NEWS_LOOKBACK_DAYS = 3;
+const MIN_TRENDING_SOURCE_COVERAGE = 2;
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
 const kolkataDateFormatter = new Intl.DateTimeFormat("en-CA", {
@@ -110,12 +111,9 @@ export const selectNewsSections = <
     compareByPublicationDate(left.article, right.article),
   );
 
-  const latestGroupSet = new Set(
-    latestGroupEntries.map(({ group }) => group),
-  );
   const trending = rankNewsEventsByRecencyAndCoverage(
     eventGroups.filter(
-      (group) => !latestGroupSet.has(group) && group.sourceCoverage >= 3,
+      (group) => group.sourceCoverage >= MIN_TRENDING_SOURCE_COVERAGE,
     ),
     dateWindow.now,
     5,
