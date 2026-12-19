@@ -16,13 +16,37 @@ export const isLayoffNews = (
 };
 
 const TECHNOLOGY_SIGNALS =
-  /\b(technology|technologies|tech|software|hardware|artificial intelligence|machine learning|deep learning|neural network|language model|ai model|robotics?|automation|cybersecurity|cyber attack|malware|ransomware|data breach|vulnerability|semiconductors?|microchips?|processors?|cpus?|gpus?|npus?|chips?|cloud computing|cloud region|cloud services?|cloud storage|cloud infrastructure|data cent(?:er|re)|kubernetes|serverless|phones?|smartphones?|mobile devices?|tablets?|laptops?|macbooks?|pixel|snapdragon|foldable|wearables?|smartwatches?|gadgets?|consumer electronics|operating systems?|programming|developer tools?|source code|open.source|apis?|browsers?|apps?|gaming|video games|graphics|drivers?|podcasts?|streaming|digital payments?|fintech|blockchain|cryptocurrenc(?:y|ies)|bitcoin|ethereum|telecommunications?|telecom|broadband|5g|6g|satellites?|spacecraft|rockets?|robotaxis|electric vehicles?|autonomous driving|biotech|biotechnology|health.?tech|medical devices?|gene editing|crispr|quantum computing|virtual reality|augmented reality|spatial computing|database|network security|screen sharing|encryption|web3)\b/i;
+  /\b(technology|technologies|tech|software|hardware|artificial intelligence|machine learning|deep learning|neural network|language model|ai model|robotics?|automation|cybersecurity|cyber attack|malware|ransomware|data breach|vulnerability|semiconductors?|microchips?|processors?|cpus?|gpus?|npus?|chips?|ddr\d*|dram|nand|ssds?|nvme|silicon wafer packaging|advanced packaging|cloud computing|cloud region|cloud services?|cloud storage|cloud infrastructure|data cent(?:er|re)|kubernetes|serverless|phones?|smartphones?|mobile devices?|tablets?|laptops?|macbooks?|pixel|snapdragon|foldable|wearables?|smartwatches?|gadgets?|consumer electronics|operating systems?|programming|developer tools?|source code|open.source|apis?|browsers?|apps?|gaming|video games|graphics|drivers?|podcasts?|streaming|digital payments?|fintech|blockchain|cryptocurrenc(?:y|ies)|bitcoin|ethereum|telecommunications?|telecom|broadband|5g|6g|satellites?|spacecraft|rockets?|robotaxis|electric vehicles?|autonomous driving|biotech|biotechnology|health.?tech|medical devices?|gene editing|crispr|quantum computers?|quantum computing|quantum sensors?|qubits?|virtual reality|augmented reality|spatial computing|digital twins?|photonics?|neuromorphic computing|post.quantum cryptography|quantum.safe cryptography|robotic process automation|slam navigation|simultaneous localization and mapping|end.effectors?|surgical robots?|usb4|thunderbolt|esim|bluetooth le|wi.fi(?:\s*7)?|database|network security|screen sharing|encryption|web3)\b/i;
 const EXTENDED_TECHNOLOGY_SIGNALS =
-  /\b(devops|ci\/cd|github actions|terraform|ansible|observability|prometheus|grafana|postgresql|mysql|mongodb|redis|apache spark|apache kafka|data warehouse|data lake|android|ios|swift|kotlin|flutter|react native|game engine|unreal engine|unity|console|cybersecurity|rce|xss|sql injection|zero.day|vpn|wi-fi|router|dns|cdn)\b/i;
+  /\b(devops|ci\/cd|github actions|terraform|ansible|observability|prometheus|grafana|postgresql|mysql|mongodb|redis|apache spark|apache kafka|data warehouse|data lake|android|ios|swift|kotlin|flutter|react native|game engine|unreal engine|unity|console|cybersecurity|rce|xss|sql injection|zero.day|vpn|wi-fi|router|dns|cdn|usb4|thunderbolt|esim|bluetooth le|wi.fi\s*7|ddr\d*|dram|nand|ssds?|nvme|silicon wafer packaging|advanced packaging|quantum computers?|quantum computing|quantum sensors?|qubits?|digital twins?|photonics?|neuromorphic computing|post.quantum cryptography|quantum.safe cryptography|robotic process automation|slam navigation|simultaneous localization and mapping|end.effectors?|surgical robots?)\b/i;
 const TECHNOLOGY_COMPANIES =
   /\b(apple|alphabet|google|microsoft|meta|amazon|openai|anthropic|nvidia|intel|amd|qualcomm|samsung|tesla|spacex|oracle|adobe|netflix|spotify|zoom|salesforce|cloudflare|uber|waymo|x\.?ai|bytedance|tiktok|arm|tsmc|broadcom|github|mozilla|linux|mongodb|stripe|paypal)\b/i;
 const TECHNOLOGY_COMPANY_EVENTS =
-  /\b(announc(?:es|ed|ement)|launch(?:es|ed)?|unveil(?:s|ed)?|releas(?:es|ed)|introduc(?:es|ed)|acquir(?:es|ed)|acquisition|merger|fund(?:s|ed|ing)|rais(?:es|ed)|invest(?:s|ed|ment)|layoffs?|laid off|job cuts?|earnings|revenue|lawsuit|court|regulat(?:ion|ory)|ban(?:s|ned)?|policy|appoint(?:s|ed)|ceo|chief executive|partnership|expan(?:ds|ded)|rolls out|tests?|updat(?:es|ed)|adds?|opens?|recall(?:s|ed)?)\b/i;
+  /\b(announc(?:es|ed|ement)|launch(?:es|ed)?|unveil(?:s|ed)?|releas(?:es|ed)|introduc(?:es|ed)|acquir(?:es|ed)|acquisition|merger|fund(?:s|ed|ing)|rais(?:es|ed)|invest(?:s|ed|ment)|layoffs?|laid off|job cuts?|hir(?:e|es|ing)|recruit(?:s|ed|ing|ment)|appoint(?:s|ed)|ceo|chief executive|partnership|expan(?:ds|ded)|rolls out|tests?|updat(?:es|ed)|adds?|opens?|recall(?:s|ed)?)\b/i;
+const TECHNOLOGY_COMPANY_FINANCIAL_TERMS =
+  /\b(earnings|revenue|sales|net income|operating income|profit|profits)\b/i;
+const TECHNOLOGY_COMPANY_FINANCIAL_CONTEXT =
+  /\b(quarter(?:ly)?|fiscal|financial results|annual report|year.over.year|shareholder letter|investor call)\b/i;
+const TECHNOLOGY_COMPANY_FINANCIAL_QUARTER =
+  /\bq[1-4](?:\s+20\d{2})?\b/i;
+const DIGITAL_TECHNOLOGY_POLICY_ACT =
+  /\b(digital markets act|digital services act)\b/i;
+const DIGITAL_TECHNOLOGY_POLICY_CONTEXT =
+  /\b(platforms?|gatekeepers?|app stores?|competition|antitrust|enforcement|compliance|regulat(?:ion|ory)|legislation|rules?|takes effect|comes into force|court ruling|content moderation|systemic risks)\b/i;
+const hasNamedTechnologyPolicyAct = (title: string, text: string): boolean =>
+  DIGITAL_TECHNOLOGY_POLICY_ACT.test(title) &&
+  DIGITAL_TECHNOLOGY_POLICY_CONTEXT.test(text);
+const hasTechnologyCompanyFinancialReport = (text: string): boolean =>
+  TECHNOLOGY_COMPANY_FINANCIAL_TERMS.test(text) &&
+  (TECHNOLOGY_COMPANY_FINANCIAL_CONTEXT.test(text) ||
+    TECHNOLOGY_COMPANY_FINANCIAL_QUARTER.test(text));
+
+const hasTechnologySignal = (text: string): boolean =>
+  TECHNOLOGY_SIGNALS.test(text) ||
+  EXTENDED_TECHNOLOGY_SIGNALS.test(text);
+
+const hasTechnologyContext = (text: string): boolean =>
+  hasTechnologySignal(text) || TECHNOLOGY_COMPANIES.test(text);
 
 export const isTechnologyNews = (
   title: string,
@@ -31,10 +55,11 @@ export const isTechnologyNews = (
   const text = `${title} ${description ?? ""}`;
 
   return (
-    TECHNOLOGY_SIGNALS.test(text) ||
-    EXTENDED_TECHNOLOGY_SIGNALS.test(text) ||
+    hasTechnologySignal(text) ||
+    hasNamedTechnologyPolicyAct(title, text) ||
     (TECHNOLOGY_COMPANIES.test(text) &&
-      TECHNOLOGY_COMPANY_EVENTS.test(text))
+      (TECHNOLOGY_COMPANY_EVENTS.test(text) ||
+        hasTechnologyCompanyFinancialReport(text)))
   );
 };
 
@@ -65,18 +90,25 @@ export const categorizeNews = (title: string, description: string | null): strin
     return "Layoffs & Workforce Changes";
   }
 
+  if (hasNamedTechnologyPolicyAct(title, text)) {
+    return "Technology Policy & Regulations";
+  }
+
   if (
-    /\b(hiring|recruitment|recruiting|job openings|open roles)\b/.test(text) ||
-    (/\b(resign(?:s|ed|ation)?|steps down|stepping down|executive departure|leadership change)\b/.test(
-      text,
-    ) &&
-      /\b(ceo|chief executive|cto|chief technology|cfo|chief financial|coo|chief operating|president|chairperson)\b/.test(
+    (hasTechnologySignal(text) ||
+      (TECHNOLOGY_COMPANIES.test(text) &&
+        /\b(hiring|recruitment|recruiting|job openings|open roles)\b/.test(text))) &&
+    (/\b(hiring|recruitment|recruiting|job openings|open roles)\b/.test(text) ||
+      (/\b(resign(?:s|ed|ation)?|steps down|stepping down|executive departure|leadership change)\b/.test(
         text,
-      )) ||
-    (/\b(appoints?|appointed|names?|named|elects?|elected)\b/.test(text) &&
-      /\b(ceo|chief executive|cto|chief technology|cfo|chief financial|coo|chief operating|president|chairperson)\b/.test(
-        text,
-      ))
+      ) &&
+        /\b(ceo|chief executive|cto|chief technology|cfo|chief financial|coo|chief operating|president|chairperson)\b/.test(
+          text,
+        )) ||
+      (/\b(appoints?|appointed|names?|named|elects?|elected)\b/.test(text) &&
+        /\b(ceo|chief executive|cto|chief technology|cfo|chief financial|coo|chief operating|president|chairperson)\b/.test(
+          text,
+        )))
   ) {
     return "Tech Business & Industry";
   }
@@ -84,7 +116,6 @@ export const categorizeNews = (title: string, description: string | null): strin
   if (
     text.includes("artificial intelligence") ||
     text.includes("machine learning") ||
-    text.includes("openai") ||
     text.includes("chatgpt") ||
     text.includes("deep learning") ||
     text.includes("neural network") ||
@@ -148,7 +179,11 @@ export const categorizeNews = (title: string, description: string | null): strin
     text.includes("cyber strategy") ||
     text.includes("cybersecurity awareness") ||
     text.includes("cybersecurity training") ||
-    text.includes("cybersecurity framework")
+    text.includes("cybersecurity framework") ||
+    text.includes("post-quantum cryptography") ||
+    text.includes("post quantum cryptography") ||
+    text.includes("quantum-safe cryptography") ||
+    text.includes("quantum safe cryptography")
   )
   {
     return 'Gadgets & Cybersecurity';
@@ -175,7 +210,9 @@ export const categorizeNews = (title: string, description: string | null): strin
     return 'Gadgets & Consumer Electronics';
   }
 
-
+  if (text.includes("neuromorphic computing")) {
+    return "Emerging Technology & Research";
+  }
 
     if (
     text.includes("semiconductor") ||
@@ -192,6 +229,13 @@ export const categorizeNews = (title: string, description: string | null): strin
     text.includes("asml") ||
     text.includes("broadcom") ||
     text.includes("micron") ||
+    /\bddr\d*\b/.test(text) ||
+    /\bdram\b/.test(text) ||
+    /\bnand\b/.test(text) ||
+    /\bssds?\b/.test(text) ||
+    /\bnvme\b/.test(text) ||
+    text.includes("silicon wafer packaging") ||
+    text.includes("advanced packaging") ||
     text.includes("risc-v") ||
     /\bchips?\b/.test(text) || // Matches "chip" or "chips" without matching "chipotle"
     /\bcpus?\b/.test(text) ||
@@ -225,7 +269,6 @@ export const categorizeNews = (title: string, description: string | null): strin
     text.includes("space station") ||
     text.includes("outer space") ||
     text.includes("deep space") ||
-    /\bspace\b/.test(text) || // Matches "space" without matching "workspace" or "namespace"
     /\bnasa\b/.test(text) ||
     /\bisro\b/.test(text) ||
     /\besa\b/.test(text) ||
@@ -254,6 +297,12 @@ export const categorizeNews = (title: string, description: string | null): strin
     text.includes("actuator") ||
     text.includes("mechatronics") ||
     text.includes("lidar") ||
+    text.includes("robotic process automation") ||
+    text.includes("slam navigation") ||
+    text.includes("simultaneous localization and mapping") ||
+    text.includes("end-effector") ||
+    text.includes("end effector") ||
+    text.includes("surgical robot") ||
     /\brobots?\b/.test(text) || // Matches "robot" or "robots"
     /\bbots?\b/.test(text) ||   // Matches "bot" or "bots" without matching "both" or "bottom"
     /\buavs?\b/.test(text) ||
@@ -283,7 +332,6 @@ export const categorizeNews = (title: string, description: string | null): strin
     text.includes("vmware") ||
     text.includes("edge computing") ||
     text.includes("colocation") ||
-    /\bcloud\b/.test(text) || // Matches "cloud" without matching "icloud" photo gadgets if placed carefully
     /\baws\b/.test(text) ||
     /\bgcp\b/.test(text) ||
     /\bazure\b/.test(text) ||
@@ -310,6 +358,10 @@ export const categorizeNews = (title: string, description: string | null): strin
     text.includes("router") ||
     text.includes("ethernet") ||
     text.includes("bluetooth") ||
+    text.includes("bluetooth le") ||
+    text.includes("usb4") ||
+    text.includes("thunderbolt") ||
+    text.includes("esim") ||
     text.includes("net neutrality") ||
     text.includes("submarine cable") ||
     text.includes("undersea cable") ||
@@ -322,6 +374,7 @@ export const categorizeNews = (title: string, description: string | null): strin
     /\b6g\b/.test(text) ||
     /\blte\b/.test(text) ||
     /\bwi-?fi\b/.test(text) || // Matches both "wifi" and "wi-fi"
+    /\bwi-?fi\s*7\b/.test(text) ||
     /\bisps?\b/.test(text) ||
     /\bvpns?\b/.test(text) ||
     /\bdns\b/.test(text) ||
@@ -336,12 +389,8 @@ export const categorizeNews = (title: string, description: string | null): strin
     text.includes("electric vehicle") ||
     text.includes("electric car") ||
     text.includes("electric suv") ||
-    text.includes("automotive") ||
-    text.includes("automaker") ||
-    text.includes("rivian") ||
-    text.includes("tesla") ||
-    text.includes("polestar") ||
-    text.includes("lucid motors") ||
+    text.includes("automotive technology") ||
+    text.includes("automotive tech") ||
     text.includes("carplay") ||
     text.includes("android auto") ||
     text.includes("infotainment") ||
@@ -353,12 +402,8 @@ export const categorizeNews = (title: string, description: string | null): strin
     text.includes("plug-in hybrid") ||
     text.includes("adas") ||
     text.includes("autonomous driving") ||
-    /\bevs?\b/.test(text) ||   // Matches "ev" or "evs" without matching "every" or "event"
-    /\bcars?\b/.test(text) ||  // Matches "car" or "cars" without matching "card" or "care"
-    /\bsuvs?\b/.test(text) ||  // Matches "suv" or "suvs"
-    /\bbyd\b/.test(text) ||
-    /\bbmw\b/.test(text) ||
-    /\bford\b/.test(text)
+    /\bevs?\b/.test(text) ||
+    /\bsuvs?\b/.test(text)
   ) {
     return "Electric Vehicles & Automotive Tech";
   }
@@ -570,8 +615,10 @@ export const categorizeNews = (title: string, description: string | null): strin
     text.includes("merger") ||
     text.includes("antitrust") ||
     text.includes("valuation") ||
-    text.includes("revenue") ||
-    text.includes("earnings") ||
+    ((text.includes("revenue") || text.includes("earnings")) &&
+      (hasTechnologySignal(text) ||
+        (TECHNOLOGY_COMPANIES.test(text) &&
+          hasTechnologyCompanyFinancialReport(text)))) ||
     text.includes("restructuring") ||
     text.includes("hiring freeze") ||
     text.includes("ceo resignation") ||
@@ -623,13 +670,11 @@ export const categorizeNews = (title: string, description: string | null): strin
     text.includes("metaverse") ||
     text.includes("superconductor") ||
     text.includes("graphene") ||
-    text.includes("breakthrough") ||
-    text.includes("scientific study") ||
-    text.includes("new study") ||
-    text.includes("researchers") ||
-    text.includes("peer-reviewed") ||
-    text.includes("published in") ||
-    /\bquantum\b/.test(text) ||
+    text.includes("quantum computing") ||
+    text.includes("quantum sensor") ||
+    text.includes("digital twin") ||
+    text.includes("photonics") ||
+    text.includes("neuromorphic computing") ||
     /\bweb3\b/.test(text) ||
     /\bbcis?\b/.test(text) || // Brain-Computer Interfaces
     /\bvr\b/.test(text) ||
@@ -642,8 +687,9 @@ export const categorizeNews = (title: string, description: string | null): strin
 
 
 
-    if (
-    text.includes("tech policy") ||
+  if (
+    hasTechnologySignal(text) &&
+      (text.includes("tech policy") ||
     text.includes("technology policy") ||
     text.includes("regulation") ||
     text.includes("regulatory") ||
@@ -672,8 +718,8 @@ export const categorizeNews = (title: string, description: string | null): strin
     /\bgdpr\b/.test(text) ||
     /\bdpdp\b/.test(text) ||   // India's Digital Personal Data Protection Act
     /\bmeity\b/.test(text) ||  // Ministry of Electronics and Information Technology (India)
-    /\btrai\b/.test(text) ||   // Telecom Regulatory Authority of India
-    /\bcci\b/.test(text)       // Competition Commission of India
+    /\btrai\b/.test(text) ||  // Telecom Regulatory Authority of India
+    /\bcci\b/.test(text))     // Competition Commission of India
   ) {
     return "Technology Policy & Regulations";
   }
