@@ -3,16 +3,19 @@ import type { Article } from '../types/article.types';
 import { newsSources } from '../config/newsSources';
 import { persistRssArticles } from './rssIngestion.service';
 import { env } from '../config';
+import { selectRssImage } from './imageSelection.service';
 
 type MediaFields = {
   media?: {
     $?: {
       url?: string;
+      type?: string;
     };
   };
   mediaThumbnail?: {
     $?: {
       url?: string;
+      type?: string;
     };
   };
 };
@@ -110,11 +113,20 @@ export const fetchConfiguredRssSource = async (
         url: item.link ?? '',
         normalizedUrl: null,
         titleHash: "",
-        image:
-          item.mediaThumbnail?.$?.url ??
-          item.media?.$?.url ??
-          item.enclosure?.url ??
-          null,
+        image: selectRssImage(
+          {
+            url: item.mediaThumbnail?.$?.url,
+            type: item.mediaThumbnail?.$?.type,
+          },
+          {
+            url: item.media?.$?.url,
+            type: item.media?.$?.type,
+          },
+          {
+            url: item.enclosure?.url,
+            type: item.enclosure?.type,
+          },
+        ),
         publishedAt: parsedDate,
         sourceName,
         categories: item.categories ?? [],

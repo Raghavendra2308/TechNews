@@ -5,6 +5,11 @@ import {
 
 const VALID_IMAGE_PROTOCOL = /^https?:\/\//i;
 
+export interface RssImageCandidate {
+  url?: string | null;
+  type?: string | null;
+}
+
 export const isValidOriginalImage = (value: string | null): boolean => {
   if (typeof value !== "string" || !VALID_IMAGE_PROTOCOL.test(value.trim())) {
     return false;
@@ -18,6 +23,19 @@ export const isValidOriginalImage = (value: string | null): boolean => {
   } catch {
     return false;
   }
+};
+
+export const selectRssImage = (
+  ...candidates: Array<RssImageCandidate | null | undefined>
+): string | null => {
+  for (const candidate of candidates) {
+    const url = candidate?.url?.trim();
+    const type = candidate?.type?.trim();
+    if (!url || !isValidOriginalImage(url)) continue;
+    if (type && !/^image\//i.test(type)) continue;
+    return url;
+  }
+  return null;
 };
 
 export const selectCategoryFallbackImage = (

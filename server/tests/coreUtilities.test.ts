@@ -10,9 +10,14 @@ import { detectEnglishLanguage } from "../src/services/languageDetection.service
 import {
   isValidOriginalImage,
   selectCategoryFallbackImage,
+  selectRssImage,
   selectNewsImage,
 } from "../src/services/imageSelection.service";
 import { categoryFallbackImages } from "../src/config/imageConfig";
+import {
+  FALLBACK_IMAGES,
+  getFallbackImage,
+} from "../../client1/src/dashboard/components/newsImageFallback";
 import { getNewsRetentionCutoff } from "../src/services/newsCleanUp.service";
 import {
   filterArticlesWithUsableTitles,
@@ -165,6 +170,99 @@ describe("core ingestion utilities", () => {
         "https://example.com/story",
       ),
     );
+    const categoryFallback = selectCategoryFallbackImage(
+      "Artificial Intelligence",
+      "https://example.com/story",
+    );
+    assert.equal(
+      selectCategoryFallbackImage(
+        "Artificial Intelligence",
+        "https://example.com/story",
+      ),
+      categoryFallback,
+    );
+    assert.equal(
+      selectNewsImage(
+        "not-a-url",
+        "Artificial Intelligence",
+        "https://example.com/story",
+      ),
+      categoryFallback,
+    );
+    assert.equal(
+      selectNewsImage(
+        "ftp://images.example.com/story.webp",
+        "Artificial Intelligence",
+        "https://example.com/story",
+      ),
+      categoryFallback,
+    );
+  });
+
+  it("uses image MIME types for RSS media and tolerates missing MIME metadata", () => {
+    const imageUrl = "https://images.example.com/story";
+    assert.equal(
+      selectRssImage(
+        { url: "https://media.example.com/story.mp4", type: "video/mp4" },
+        { url: imageUrl, type: "image/jpeg" },
+      ),
+      imageUrl,
+    );
+    assert.equal(
+      selectRssImage({
+        url: "https://media.example.com/episode.mp3",
+        type: "audio/mpeg",
+      }),
+      null,
+    );
+    assert.equal(
+      selectNewsImage(
+        selectRssImage({
+          url: "https://media.example.com/episode.mp3",
+          type: "audio/mpeg",
+        }),
+        "Gadgets & Consumer Electronics",
+        "article-url",
+      ),
+      selectCategoryFallbackImage(
+        "Gadgets & Consumer Electronics",
+        "article-url",
+      ),
+    );
+    assert.equal(
+      selectRssImage({ url: "https://feed.example.com/image?id=1" }),
+      "https://feed.example.com/image?id=1",
+    );
+    assert.equal(selectRssImage({ url: "not-a-url" }), null);
+  });
+
+  it("covers every backend category with a deterministic frontend fallback", () => {
+    assert.deepEqual(
+      Object.keys(FALLBACK_IMAGES).sort(),
+      Object.keys(categoryFallbackImages).sort(),
+    );
+    for (const [category, files] of Object.entries(FALLBACK_IMAGES)) {
+      const backendFiles = new Set(
+        categoryFallbackImages[category].map((image) =>
+          path.basename(image),
+        ),
+      );
+      for (const file of files) {
+        assert.equal(
+          backendFiles.has(file),
+          true,
+          `${file} should be configured for ${category} on the backend`,
+        );
+      }
+    }
+    const article = {
+      id: 17,
+      title: "Routine software update",
+      category: "Gadgets & Cybersecurity",
+    };
+    const first = getFallbackImage(article);
+    assert.equal(getFallbackImage(article), first);
+    assert.match(first, /^\/images\/categories\/cybersecurity-[1-3]\.webp$/);
   });
 
   it("provides ten distinct fallback choices for every supported category", () => {
