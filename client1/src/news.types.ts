@@ -35,6 +35,7 @@ export interface NewsApiResponse {
   featured: NewsArticle | null
   featuredArticles?: NewsArticle[]
   featuredPagination?: NewsPagination
+  latestArticleIds?: number[]
   facets?: NewsFacets
   trending: NewsTrendingArticle[]
 }

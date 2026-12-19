@@ -16,6 +16,8 @@ type NewsArticleRecord = Awaited<ReturnType<typeof findNewsArticles>>[number];
 
 interface NewsQueryCacheEntry {
   articles: NewsArticleRecord[];
+  latestArticles: NewsArticleRecord[];
+  latestArticleIds: number[];
   featuredArticles: NewsArticleRecord[];
   featured: NewsArticleRecord | null;
   trending: NewsEventCoverage<NewsArticleRecord>[];
@@ -34,11 +36,19 @@ const getNewsQueryCacheKey = ({
   category,
   source,
   search,
-}: Pick<NewsQuery, "category" | "source" | "search">, todayStart: Date): string =>
+  dateFrom,
+  dateTo,
+  sort,
+  latest,
+}: Pick<NewsQuery, "category" | "source" | "search" | "dateFrom" | "dateTo" | "sort" | "latest">, todayStart: Date): string =>
   JSON.stringify([
     category ?? null,
     source ?? null,
     search ?? null,
+    dateFrom ?? null,
+    dateTo ?? null,
+    sort ?? null,
+    latest ?? null,
     todayStart.toISOString(),
   ]);
 
@@ -59,6 +69,8 @@ const getCachedNewsFeed = (
   newsQueryCache.set(key, entry);
   return {
     articles: entry.articles,
+    latestArticles: entry.latestArticles,
+    latestArticleIds: entry.latestArticleIds,
     featuredArticles: entry.featuredArticles,
     featured: entry.featured,
     trending: entry.trending,
@@ -108,8 +120,18 @@ const getNewsQueryFeed = async (
     pendingQuery = (async () => {
       const sourceArticles = await findNewsArticles(where);
       const sections = selectNewsSections(sourceArticles, dateWindow);
+      const latestArticleIds = [...sourceArticles]
+        .sort(
+          (left, right) =>
+            right.publishedAt.getTime() - left.publishedAt.getTime() ||
+            right.id - left.id,
+        )
+        .slice(0, 10)
+        .map(({ id }) => id);
       const feed: NewsQueryFeed = {
         articles: sections.latestArticles,
+        latestArticles: sections.latestArticles,
+        latestArticleIds,
         featuredArticles: sections.featuredArticles,
         featured: sections.featured,
         trending: sections.trending,
@@ -148,11 +170,18 @@ export const getNewsPage = async ({
   category,
   source,
   search,
+  latest,
+  sort,
+  dateFrom,
+  dateTo,
 }: NewsQuery) => {
   const dateWindow = getNewsDateWindow();
-  const where = buildNewsWhere({ category, source, search }, dateWindow);
+  const where = buildNewsWhere(
+    { category, source, search, dateFrom, dateTo },
+    dateWindow,
+  );
   const cacheKey = getNewsQueryCacheKey(
-    { category, source, search },
+    { category, source, search, dateFrom, dateTo, sort, latest },
     dateWindow.todayStart,
   );
   const feed = await getNewsQueryFeed(cacheKey, where, dateWindow);
@@ -161,9 +190,21 @@ export const getNewsPage = async ({
     featuredPage,
     FEATURED_PAGE_SIZE,
   );
+  let selectedArticles = [...feed.articles];
+  if (sort === "oldest") {
+    selectedArticles.reverse();
+  }
+  if (latest !== undefined) {
+    selectedArticles = selectedArticles.slice(0, latest);
+  }
 
   return {
-    ...paginateNewsArticles(feed.articles, page, limit),
+    ...paginateNewsArticles(
+      selectedArticles,
+      latest === undefined ? page : 1,
+      latest ?? limit,
+    ),
+    latestArticleIds: feed.latestArticleIds,
     featuredArticles: featuredPageResult.articles,
     featured: featuredPageResult.articles[0] ?? null,
     featuredPagination: featuredPageResult.pagination,

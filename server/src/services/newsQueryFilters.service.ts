@@ -3,7 +3,7 @@ import type { NewsQuery } from "../validators/news.validator";
 import type { NewsDateWindow } from "./newsSections.service";
 
 export const buildNewsWhere = (
-  query: Pick<NewsQuery, "category" | "source" | "search">,
+  query: Pick<NewsQuery, "category" | "source" | "search" | "dateFrom" | "dateTo">,
   dateWindow: NewsDateWindow,
 ): Prisma.NewsWhereInput => {
   const filters: Prisma.NewsWhereInput[] = [
@@ -34,6 +34,19 @@ export const buildNewsWhere = (
             mode: "insensitive",
           },
         },
+      },
+    });
+  }
+
+  if (query.dateFrom !== undefined || query.dateTo !== undefined) {
+    filters.push({
+      publishedAt: {
+        ...(query.dateFrom !== undefined
+          ? { gte: new Date(query.dateFrom) }
+          : {}),
+        ...(query.dateTo !== undefined
+          ? { lte: new Date(query.dateTo) }
+          : {}),
       },
     });
   }

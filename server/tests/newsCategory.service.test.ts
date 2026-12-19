@@ -63,4 +63,23 @@ describe("news categorization", () => {
       "Technology News",
     );
   });
+
+  it("recognizes DevOps, database, mobile and gaming technology stories", () => {
+    assert.equal(
+      isTechnologyNews("Terraform modules improve cloud deployment", null),
+      true,
+    );
+    assert.equal(
+      categorizeNews("PostgreSQL releases a new database performance update", null),
+      "Data Engineering & Analytics",
+    );
+    assert.equal(
+      categorizeNews("Android app introduces Jetpack Compose improvements", null),
+      "Mobile App Development",
+    );
+    assert.equal(
+      categorizeNews("Unreal Engine update improves console gaming graphics", null),
+      "Software & Platforms",
+    );
+  });
 });

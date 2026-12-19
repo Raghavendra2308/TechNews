@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { NewsDashboard } from './NewsDashboard'
+import { Dashboard } from './dashboard/Dashboard'
 
 const queryClient = new QueryClient()
 
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <NewsDashboard />
+      <Dashboard />
     </QueryClientProvider>
   )
 }

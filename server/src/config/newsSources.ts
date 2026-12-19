@@ -1,5 +1,11 @@
 export const newsSources = [
   {
+    name: 'Hacker News',
+    websiteUrl: 'https://news.ycombinator.com',
+    feedUrl: 'https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=100',
+    sourceType: 'API',
+  },
+  {
     name: 'Ars Technica',
     websiteUrl: 'https://arstechnica.com',
     feedUrl: 'https://feeds.arstechnica.com/arstechnica/index',
@@ -192,5 +198,35 @@ export const newsSources = [
     websiteUrl: 'https://developer.nvidia.com/blog/',
     feedUrl: 'https://developer.nvidia.com/blog/feed/',
     sourceType: 'ATOM',
+  },
+  {
+    name: 'BleepingComputer',
+    websiteUrl: 'https://www.bleepingcomputer.com/',
+    feedUrl: 'https://www.bleepingcomputer.com/feed/',
+    sourceType: 'RSS',
+  },
+  {
+    name: 'Krebs on Security',
+    websiteUrl: 'https://krebsonsecurity.com/',
+    feedUrl: 'https://krebsonsecurity.com/feed/',
+    sourceType: 'RSS',
+  },
+  {
+    name: 'Android Developers Blog',
+    websiteUrl: 'https://android-developers.googleblog.com/',
+    feedUrl: 'https://android-developers.googleblog.com/atom.xml',
+    sourceType: 'ATOM',
+  },
+  {
+    name: 'Docker Blog',
+    websiteUrl: 'https://www.docker.com/blog/',
+    feedUrl: 'https://www.docker.com/feed/',
+    sourceType: 'RSS',
+  },
+  {
+    name: 'AWS News',
+    websiteUrl: 'https://aws.amazon.com/blogs/aws/',
+    feedUrl: 'https://aws.amazon.com/blogs/aws/feed/',
+    sourceType: 'RSS',
   },
 ];

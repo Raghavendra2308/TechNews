@@ -1,9 +1,8 @@
 import Parser from 'rss-parser';
 import type { Article } from '../types/article.types';
 import { newsSources } from '../config/newsSources';
-import { categorizeNews, isTechRelatedCategory } from './newsCategory.service';
 import { persistRssArticles } from './rssIngestion.service';
-import { getNewsDateWindow } from './newsSections.service';
+import { env } from '../config';
 
 type MediaFields = {
   media?: {
@@ -31,6 +30,52 @@ const parser = new Parser<{}, MediaFields>({
   },
 });
 
+const delay = (milliseconds: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+const cleanDescription = (value: string | null | undefined): string | null => {
+  const cleaned = value
+    ?.replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#x27;|&#8217;|&#8216;/gi, "'")
+    .replace(/&#x2F;|&#47;/gi, "/")
+    .replace(/&#x26;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned && !/^no description available$/i.test(cleaned)
+    ? cleaned
+    : null;
+};
+
+const parseWithRetry = async (
+  sourceName: string,
+  feedUrl: string,
+): Promise<Awaited<ReturnType<typeof parser.parseURL>>> => {
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      return await parser.parseURL(feedUrl);
+    } catch (error) {
+      const status = (error as { statusCode?: number }).statusCode;
+      const shouldRetry =
+        status === 429 ||
+        (typeof status === "number" && status >= 500) ||
+        (error as { code?: string }).code === "ETIMEDOUT" ||
+        (error as { code?: string }).code === "ECONNRESET";
+      if (!shouldRetry || attempt === 3) throw error;
+      console.warn(
+        `${sourceName} RSS request failed (attempt ${attempt}/3); retrying.`,
+      );
+      await delay(500 * 2 ** (attempt - 1));
+    }
+  }
+  throw new Error(`Failed to parse ${sourceName} RSS feed`);
+};
+
 export const fetchConfiguredRssSource = async (
   sourceName: string,
 ): Promise<Article[]> => {
@@ -41,14 +86,15 @@ export const fetchConfiguredRssSource = async (
   }
 
   try {
-    const feed = await parser.parseURL(source.feedUrl);
+    const feed = await parseWithRetry(sourceName, source.feedUrl);
     const articles: Article[] = feed.items.map((item) => {
       const title = item.title ?? 'Untitled';
-      const description =
+      const description = cleanDescription(
         item.contentSnippet ??
         item.summary ??
         item.content ??
-        'No description available';
+        null,
+      );
       const dateValue = item.isoDate ?? item.pubDate;
       const parsedDate = dateValue ? new Date(dateValue) : new Date();
 
@@ -62,6 +108,8 @@ export const fetchConfiguredRssSource = async (
         title,
         description,
         url: item.link ?? '',
+        normalizedUrl: null,
+        titleHash: "",
         image:
           item.mediaThumbnail?.$?.url ??
           item.media?.$?.url ??
@@ -70,27 +118,28 @@ export const fetchConfiguredRssSource = async (
         publishedAt: parsedDate,
         sourceName,
         categories: item.categories ?? [],
-        category: categorizeNews(title, description),
+        category: "",
       };
     });
-
-    const dateWindow = getNewsDateWindow();
+    const cutoff = new Date(
+      Date.now() - env.newsRetentionDays * 24 * 60 * 60 * 1000,
+    );
+    const now = new Date();
     const retainedArticles = articles.filter(
-      ({ publishedAt, category }) =>
-        publishedAt.getTime() >= dateWindow.recentStart.getTime() &&
-        publishedAt.getTime() <= dateWindow.now.getTime() &&
-        isTechRelatedCategory(category),
+      ({ publishedAt }) =>
+        publishedAt.getTime() >= cutoff.getTime() &&
+        publishedAt.getTime() <= now.getTime(),
     );
     console.info(
-      `${sourceName} RSS filtering: retained=${retainedArticles.length}, excluded=${articles.length - retainedArticles.length}, windowStart=${dateWindow.recentStart.toISOString()}, windowEnd=${dateWindow.now.toISOString()}.`,
+      `${sourceName} RSS filtering: retained=${retainedArticles.length}, excluded=${articles.length - retainedArticles.length}, cutoff=${cutoff.toISOString()}, now=${now.toISOString()}.`,
     );
 
-    await persistRssArticles(
+    const acceptedArticles = await persistRssArticles(
       sourceName,
       feed.items.length,
       retainedArticles,
     );
-    return retainedArticles;
+    return acceptedArticles;
   } catch (error) {
     console.error(`${sourceName} RSS fetching failed`, error);
     throw error;

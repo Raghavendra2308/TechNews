@@ -41,3 +41,8 @@ environment, in milliseconds:
 
 - `VITE_NEWS_REFRESH_INTERVAL_MS` (default `300000`)
 - `VITE_LATEST_ROTATION_INTERVAL_MS` (default `15000`)
+
+## Appearance
+
+Use the theme button in the header to switch between dark and light themes.
+The selected theme is saved in browser storage.

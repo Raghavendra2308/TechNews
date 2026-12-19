@@ -3,8 +3,22 @@ const LAYOFF_TERMS =
 const JOB_REDUCTION_TERMS =
   /\b(cut(?:s|ting)? jobs|cut(?:s|ting)? \d[\d,]* (?:jobs|roles|positions)|(?:workforce|headcount|employee|staff) reductions?|positions? eliminated|roles? eliminated)\b/;
 
+export const isLayoffNews = (
+  title: string,
+  description: string | null,
+): boolean => {
+  const text = `${title} ${description ?? ""}`.toLowerCase();
+  return (
+    LAYOFF_TERMS.test(text) ||
+    JOB_REDUCTION_TERMS.test(text) ||
+    /\b(mass firings?|employee termination (?:announcements?)?|staff reduction|workforce cuts?|people cuts?)\b/.test(text)
+  );
+};
+
 const TECHNOLOGY_SIGNALS =
   /\b(technology|technologies|tech|software|hardware|artificial intelligence|machine learning|deep learning|neural network|language model|ai model|robotics?|automation|cybersecurity|cyber attack|malware|ransomware|data breach|vulnerability|semiconductors?|microchips?|processors?|cpus?|gpus?|npus?|chips?|cloud computing|cloud region|cloud services?|cloud storage|cloud infrastructure|data cent(?:er|re)|kubernetes|serverless|phones?|smartphones?|mobile devices?|tablets?|laptops?|macbooks?|pixel|snapdragon|foldable|wearables?|smartwatches?|gadgets?|consumer electronics|operating systems?|programming|developer tools?|source code|open.source|apis?|browsers?|apps?|gaming|video games|graphics|drivers?|podcasts?|streaming|digital payments?|fintech|blockchain|cryptocurrenc(?:y|ies)|bitcoin|ethereum|telecommunications?|telecom|broadband|5g|6g|satellites?|spacecraft|rockets?|robotaxis|electric vehicles?|autonomous driving|biotech|biotechnology|health.?tech|medical devices?|gene editing|crispr|quantum computing|virtual reality|augmented reality|spatial computing|database|network security|screen sharing|encryption|web3)\b/i;
+const EXTENDED_TECHNOLOGY_SIGNALS =
+  /\b(devops|ci\/cd|github actions|terraform|ansible|observability|prometheus|grafana|postgresql|mysql|mongodb|redis|apache spark|apache kafka|data warehouse|data lake|android|ios|swift|kotlin|flutter|react native|game engine|unreal engine|unity|console|cybersecurity|rce|xss|sql injection|zero.day|vpn|wi-fi|router|dns|cdn)\b/i;
 const TECHNOLOGY_COMPANIES =
   /\b(apple|alphabet|google|microsoft|meta|amazon|openai|anthropic|nvidia|intel|amd|qualcomm|samsung|tesla|spacex|oracle|adobe|netflix|spotify|zoom|salesforce|cloudflare|uber|waymo|x\.?ai|bytedance|tiktok|arm|tsmc|broadcom|github|mozilla|linux|mongodb|stripe|paypal)\b/i;
 const TECHNOLOGY_COMPANY_EVENTS =
@@ -18,6 +32,7 @@ export const isTechnologyNews = (
 
   return (
     TECHNOLOGY_SIGNALS.test(text) ||
+    EXTENDED_TECHNOLOGY_SIGNALS.test(text) ||
     (TECHNOLOGY_COMPANIES.test(text) &&
       TECHNOLOGY_COMPANY_EVENTS.test(text))
   );
@@ -27,10 +42,12 @@ export const getTechnologyRelevanceScore = (
   title: string,
   description: string | null,
 ): number => {
-  const titleHasTechnologySignal = TECHNOLOGY_SIGNALS.test(title);
-  const descriptionHasTechnologySignal = TECHNOLOGY_SIGNALS.test(
-    description ?? "",
-  );
+  const titleHasTechnologySignal =
+    TECHNOLOGY_SIGNALS.test(title) ||
+    EXTENDED_TECHNOLOGY_SIGNALS.test(title);
+  const descriptionHasTechnologySignal =
+    TECHNOLOGY_SIGNALS.test(description ?? "") ||
+    EXTENDED_TECHNOLOGY_SIGNALS.test(description ?? "");
 
   if (titleHasTechnologySignal && descriptionHasTechnologySignal) return 1;
   if (titleHasTechnologySignal) return 0.9;
@@ -44,7 +61,7 @@ export const isTechRelatedCategory = (category: string): boolean =>
 export const categorizeNews = (title: string, description: string | null): string => {
   const text = `${title} ${description ?? ""}`.toLowerCase();
 
-  if (LAYOFF_TERMS.test(text) || JOB_REDUCTION_TERMS.test(text)) {
+  if (isLayoffNews(title, description)) {
     return "Layoffs & Workforce Changes";
   }
 
@@ -138,7 +155,6 @@ export const categorizeNews = (title: string, description: string | null): strin
   }
 
   if(
-
     text.includes("gadget") ||
     text.includes("smartphone") ||
     text.includes("tablet") ||  
@@ -156,7 +172,7 @@ export const categorizeNews = (title: string, description: string | null): strin
     text.includes("e-reader")
   )
   {
-    return 'Gadgets &Consumer Electronics';
+    return 'Gadgets & Consumer Electronics';
   }
 
 
@@ -421,7 +437,76 @@ export const categorizeNews = (title: string, description: string | null): strin
 
 
   if (
+    text.includes("devops") ||
+    text.includes("continuous integration") ||
+    text.includes("continuous delivery") ||
+    text.includes("ci/cd") ||
+    text.includes("github actions") ||
+    text.includes("terraform") ||
+    text.includes("ansible") ||
+    text.includes("observability") ||
+    text.includes("prometheus") ||
+    text.includes("grafana")
+  ) {
+    return "Cloud & Data Centers";
+  }
+
+  if (
+    text.includes("data engineering") ||
+    text.includes("big data") ||
+    text.includes("data analytics") ||
+    text.includes("data warehouse") ||
+    text.includes("data lake") ||
+    text.includes("apache spark") ||
+    text.includes("apache kafka") ||
+    text.includes("snowflake") ||
+    text.includes("databricks") ||
+    text.includes("database") ||
+    text.includes("postgresql") ||
+    text.includes("mongodb") ||
+    text.includes("sql")
+  ) {
+    return "Data Engineering & Analytics";
+  }
+
+  if (
+    text.includes("internet of things") ||
+    text.includes("iot device") ||
+    text.includes("smart home") ||
+    text.includes("embedded system") ||
+    text.includes("firmware") ||
+    text.includes("microcontroller")
+  ) {
+    return "Internet of Things";
+  }
+
+  if (
+    text.includes("mobile app") ||
+    text.includes("android app") ||
+    text.includes("ios app") ||
+    text.includes("flutter") ||
+    text.includes("react native") ||
+    text.includes("swiftui") ||
+    text.includes("jetpack compose")
+  ) {
+    return "Mobile App Development";
+  }
+
+  if (
+    text.includes("machine learning") ||
+    text.includes("deep learning") ||
+    text.includes("neural network") ||
+    text.includes("large language model") ||
+    text.includes("llm")
+  ) {
+    return "Artificial Intelligence";
+  }
+
+  if (
     text.includes("software") ||
+    text.includes("unreal engine") ||
+    text.includes("game engine") ||
+    text.includes("console gaming") ||
     text.includes("programming language") ||
     text.includes("release notes") ||
     text.includes("breaking change") ||

@@ -3,12 +3,16 @@
   "version": "1.0.0",
   "description": "",
   "main": "dist/src/server.js",
- "scripts": {
-  "test": "tsx --test tests/news.validator.test.ts tests/newsCategory.service.test.ts tests/newsDeduplication.service.test.ts tests/newsSections.service.test.ts tests/newsQueryFilters.service.test.ts",
-  "dev": "nodemon --watch src --ext ts,json --exec tsx src/server.ts",
-  "build": "tsc && cp -r generated dist/generated",
-  "start": "node dist/src/server.js"
-},
+  "scripts": {
+    "test": "tsx --test tests/news.validator.test.ts tests/newsCategory.service.test.ts tests/newsDeduplication.service.test.ts tests/newsSections.service.test.ts tests/newsQueryFilters.service.test.ts tests/coreUtilities.test.ts",
+    "dev": "nodemon --watch src --ext ts,json --exec tsx src/server.ts",
+    "build": "tsc && node -e \"require('fs').cpSync('generated', 'dist/generated', { recursive: true })\"",
+    "start": "node dist/src/server.js",
+    "backfill:deduplication": "tsx src/scripts/backfillDeduplication.ts",
+    "report:news": "tsx src/scripts/reportNewsData.ts",
+    "download:category-images": "tsx src/scripts/downloadCategoryImages.ts",
+    "download:extra-category-images": "tsx src/scripts/downloadExtraCategoryImages.ts"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -28,6 +32,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.16.2",
+    "axios": "^1.22.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",

@@ -61,4 +61,16 @@ describe("news query validation", () => {
       false,
     );
   });
+
+  it("validates latest count and ordered date ranges", () => {
+    assert.equal(newsQuerySchema.parse({ latest: "25" }).latest, 25);
+    assert.equal(newsQuerySchema.safeParse({ latest: "101" }).success, false);
+    assert.equal(
+      newsQuerySchema.safeParse({
+        dateFrom: "2026-12-19T10:00:00.000Z",
+        dateTo: "2026-12-18T10:00:00.000Z",
+      }).success,
+      false,
+    );
+  });
 });

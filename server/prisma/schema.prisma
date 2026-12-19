@@ -31,6 +31,8 @@ model News {
   title       String
   description String?
   url         String     @unique
+  normalizedUrl String?  @unique
+  titleHash   String?    @unique
   image       String?
   publishedAt DateTime
   createdAt   DateTime   @default(now())

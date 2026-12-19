@@ -89,16 +89,23 @@ export const useNewsDashboard = (filters: NewsFilters) => {
     () => {
       const seenIds = new Set<number>()
       const seenUrls = new Set<string>()
+      const seenTitles = new Set<string>()
       const articles = featuredQuery.data?.pages.flatMap(
         ({ featuredArticles: pageArticles }) => pageArticles ?? [],
       ) ?? []
 
-      return articles.filter(({ id, url }) => {
+      return articles.filter(({ id, url, title }) => {
         if (seenIds.has(id)) return false
         const normalizedUrl = normalizeFeaturedArticleUrl(url)
         if (normalizedUrl !== null && seenUrls.has(normalizedUrl)) return false
+        const normalizedTitle = title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim()
+        if (normalizedTitle && seenTitles.has(normalizedTitle)) return false
         seenIds.add(id)
         if (normalizedUrl !== null) seenUrls.add(normalizedUrl)
+        if (normalizedTitle) seenTitles.add(normalizedTitle)
         return true
       })
     },
@@ -122,6 +129,7 @@ export const useNewsDashboard = (filters: NewsFilters) => {
     fetchNextFeaturedPage,
     refetchFeatured,
     trendingArticles: firstPage?.trending ?? [],
+    latestArticleIds: firstPage?.latestArticleIds ?? [],
     lastUpdated: Math.max(query.dataUpdatedAt, featuredQuery.dataUpdatedAt)
       ? new Date(Math.max(query.dataUpdatedAt, featuredQuery.dataUpdatedAt))
       : undefined,

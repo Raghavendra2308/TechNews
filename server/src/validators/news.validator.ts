@@ -54,8 +54,15 @@ export const newsQuerySchema = z
     category: optionalQueryString,
     source: optionalQueryString,
     search: searchQuery,
+    latest: z.preprocess(
+      (value) => value === undefined ? undefined : value,
+      positiveInteger.refine((value) => value <= MAX_LIMIT).optional(),
+    ),
+    sort: z.enum(["latest", "oldest"]).optional(),
+    dateFrom: z.string().datetime().optional(),
+    dateTo: z.string().datetime().optional(),
   })
-  .superRefine(({ page, limit, featuredPage }, context) => {
+  .superRefine(({ page, limit, featuredPage, latest, dateFrom, dateTo }, context) => {
     if (!Number.isSafeInteger((page - 1) * limit)) {
       context.addIssue({
         code: "custom",
@@ -68,6 +75,20 @@ export const newsQuerySchema = z
         code: "custom",
         path: ["featuredPage"],
         message: "Requested featured page is too large",
+      });
+    }
+    if (dateFrom && dateTo && new Date(dateFrom) > new Date(dateTo)) {
+      context.addIssue({
+        code: "custom",
+        path: ["dateTo"],
+        message: "dateTo must be on or after dateFrom",
+      });
+    }
+    if (latest !== undefined && !Number.isSafeInteger(latest)) {
+      context.addIssue({
+        code: "custom",
+        path: ["latest"],
+        message: "latest must be a positive integer",
       });
     }
   });

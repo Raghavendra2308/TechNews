@@ -1,7 +1,9 @@
 export interface Article {
   title: string;
-  description: string;
+  description: string | null;
   url: string;
+  normalizedUrl: string | null;
+  titleHash: string;
   image: string | null;
   publishedAt: Date;
   sourceName: string;

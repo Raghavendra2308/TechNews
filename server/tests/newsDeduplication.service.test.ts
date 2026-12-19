@@ -62,6 +62,34 @@ describe("cross-source news event deduplication", () => {
     assert.equal(coverage[0].sourceCoverage, 2);
   });
 
+  it("shows one story card across five sources and counts all five sources", () => {
+    const sources = [
+      "Publisher One",
+      "Publisher Two",
+      "Publisher Three",
+      "Publisher Four",
+      "Publisher Five",
+    ];
+    const articles = sources.map((sourceName, index) =>
+      makeArticle({
+        id: index + 1,
+        title:
+          index === 0
+            ? "OpenAI launches GPT-5 with agentic reasoning"
+            : "OpenAI GPT-5 launch brings agentic reasoning to developers",
+        description:
+          "OpenAI launched GPT-5, a new model with agentic reasoning for developers.",
+        url: `https://news.example.test/openai-gpt-5-source-${index + 1}`,
+        source: { name: sourceName },
+      }),
+    );
+
+    const coverage = deduplicateNewsEventsWithCoverage(articles);
+
+    assert.equal(coverage.length, 1);
+    assert.equal(coverage[0].sourceCoverage, 5);
+  });
+
   it("groups duplicate RSS entries from one publisher without inflating coverage", () => {
     const coverage = deduplicateNewsEventsWithCoverage([
       makeArticle(),

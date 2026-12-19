@@ -29,9 +29,11 @@ const startServer = async (): Promise<void> => {
   );
 
   scheduleNewsFetch();
-  await runConfiguredNewsIngestion();
   app.listen(env.port, () => {
     console.info(`Server listening on port ${env.port}.`);
+  });
+  void runConfiguredNewsIngestion().catch((error: unknown) => {
+    console.error("Startup news ingestion failed:", error);
   });
 };
 
