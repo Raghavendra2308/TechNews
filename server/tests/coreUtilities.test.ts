@@ -14,6 +14,12 @@ import {
 } from "../src/services/imageSelection.service";
 import { categoryFallbackImages } from "../src/config/imageConfig";
 import { getNewsRetentionCutoff } from "../src/services/newsCleanUp.service";
+import {
+  filterArticlesWithUsableTitles,
+  isUsableArticleTitle,
+  titlesMatchSufficiently,
+} from "../src/services/articleContentValidation.service";
+import { getValidatedExternalDescription } from "../src/services/configuredApi.service";
 
 describe("core ingestion utilities", () => {
   it("uses a three-day retention cutoff", () => {
@@ -37,6 +43,81 @@ describe("core ingestion utilities", () => {
     assert.equal(
       createArticleTitleHash("The New AI Platform!"),
       createArticleTitleHash("new ai platform"),
+    );
+  });
+
+  it("rejects blank, placeholder, and generic article titles", () => {
+    for (const title of [
+      "",
+      "   ",
+      "Untitled",
+      "Tech Now",
+      "Tech Today",
+      "Technology News",
+      "Latest News",
+      "Latest Tech Headlines",
+    ]) {
+      assert.equal(isUsableArticleTitle(title), false, title);
+    }
+    assert.equal(isUsableArticleTitle("OpenAI launches a new model"), true);
+  });
+
+  it("filters RSS articles by title only and retains mismatched or missing descriptions", () => {
+    const articles = [
+      {
+        title: "Google launches Pixel 10",
+        description: "The local council approved a new public park.",
+      },
+      { title: "Apple Vision Pro update", description: null },
+      { title: "Tech Now", description: "A useful but generic title." },
+      { title: "   ", description: null },
+    ];
+
+    assert.deepEqual(filterArticlesWithUsableTitles(articles), articles.slice(0, 2));
+  });
+
+  it("uses Hacker News external descriptions only when the page title matches", () => {
+    assert.equal(
+      getValidatedExternalDescription(
+        "Google launches Pixel 10",
+        '<title>Google introduces Pixel 10 smartphone</title><meta property="og:description" content="Google announced its new Pixel phone." />',
+      ),
+      "Google announced its new Pixel phone.",
+    );
+    assert.equal(
+      getValidatedExternalDescription(
+        "Google launches Pixel 10",
+        '<title>Local council approves public park</title><meta property="og:description" content="A new park will open downtown." />',
+      ),
+      null,
+    );
+    assert.equal(
+      getValidatedExternalDescription(
+        "Google launches Pixel 10",
+        '<title>Google announces advertising revenue decline</title><meta property="og:description" content="Google reported lower advertising revenue this quarter." />',
+      ),
+      null,
+    );
+    assert.equal(
+      getValidatedExternalDescription(
+        "Google launches Pixel 10",
+        '<meta property="og:description" content="Google announced its new Pixel phone." />',
+      ),
+      null,
+    );
+    assert.equal(
+      titlesMatchSufficiently(
+        "Google launches Pixel 10",
+        "Google introduces Pixel 10 smartphone",
+      ),
+      true,
+    );
+    assert.equal(
+      titlesMatchSufficiently(
+        "Google launches Pixel 10",
+        "Google announces advertising revenue decline",
+      ),
+      false,
     );
   });
 

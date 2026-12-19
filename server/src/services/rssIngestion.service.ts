@@ -11,6 +11,7 @@ import { createArticleTitleHash } from '../utils/titleHash';
 import { isLayoffNews, categorizeNews, isTechRelatedCategory } from './newsCategory.service';
 import { detectEnglishLanguage } from './languageDetection.service';
 import { selectNewsImage } from './imageSelection.service';
+import { filterArticlesWithUsableTitles } from './articleContentValidation.service';
 
 export const persistRssArticles = async (
   sourceName: string,
@@ -24,6 +25,7 @@ export const persistRssArticles = async (
 
   const stats = {
     invalid: 0,
+    invalidTitle: 0,
     urlDuplicates: 0,
     blocklisted: 0,
     nonEnglish: 0,
@@ -36,7 +38,9 @@ export const persistRssArticles = async (
     normalizedUrl: string;
   }> = [];
   const seenNormalizedUrls = new Set<string>();
-  for (const article of articles) {
+  const titledArticles = filterArticlesWithUsableTitles(articles);
+  stats.invalidTitle = articles.length - titledArticles.length;
+  for (const article of titledArticles) {
     const normalizedUrl = normalizeArticleUrl(article.url);
     if (!article.url.trim() || !normalizedUrl) {
       stats.invalid += 1;
@@ -105,7 +109,7 @@ export const persistRssArticles = async (
 
   if (uniquePrepared.length === 0) {
     console.log(
-      `${sourceName} RSS fetch: feedItems=${feedItemCount}, invalid=${stats.invalid}, urlDuplicates=${stats.urlDuplicates}, blocklisted=${stats.blocklisted}, nonEnglish=${stats.nonEnglish}, uncategorized=${stats.uncategorized}, titleDuplicates=${stats.titleDuplicates}, inserted=0`,
+      `${sourceName} RSS fetch: feedItems=${feedItemCount}, invalid=${stats.invalid}, invalidTitle=${stats.invalidTitle}, urlDuplicates=${stats.urlDuplicates}, blocklisted=${stats.blocklisted}, nonEnglish=${stats.nonEnglish}, uncategorized=${stats.uncategorized}, titleDuplicates=${stats.titleDuplicates}, inserted=0`,
     );
     return [];
   }
@@ -116,7 +120,7 @@ export const persistRssArticles = async (
   }
 
   console.log(
-    `${sourceName} RSS fetch: feedItems=${feedItemCount}, invalid=${stats.invalid}, urlDuplicates=${stats.urlDuplicates}, blocklisted=${stats.blocklisted}, nonEnglish=${stats.nonEnglish}, uncategorized=${stats.uncategorized}, titleDuplicates=${stats.titleDuplicates}, inserted=${insertedCount}`,
+    `${sourceName} RSS fetch: feedItems=${feedItemCount}, invalid=${stats.invalid}, invalidTitle=${stats.invalidTitle}, urlDuplicates=${stats.urlDuplicates}, blocklisted=${stats.blocklisted}, nonEnglish=${stats.nonEnglish}, uncategorized=${stats.uncategorized}, titleDuplicates=${stats.titleDuplicates}, inserted=${insertedCount}`,
   );
   return uniquePrepared;
 };

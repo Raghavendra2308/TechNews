@@ -3,6 +3,7 @@ import { env } from "../config";
 import { newsSources } from "../config/newsSources";
 import type { Article } from "../types/article.types";
 import { persistRssArticles } from "./rssIngestion.service";
+import { titlesMatchSufficiently } from "./articleContentValidation.service";
 
 interface HackerNewsHit {
   title?: string | null;
@@ -38,8 +39,40 @@ const cleanDescription = (value: string | null | undefined): string | null => {
   return cleaned;
 };
 
+export const getValidatedExternalDescription = (
+  articleTitle: string,
+  html: string,
+): string | null => {
+  const titleMatch =
+    html.match(
+      /<meta[^>]+(?:property|name)=["']og:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+    ) ??
+    html.match(
+      /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:title["'][^>]*>/i,
+    ) ??
+    html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const pageTitle = cleanDescription(titleMatch?.[1]);
+  if (
+    !pageTitle ||
+    !titlesMatchSufficiently(articleTitle, pageTitle)
+  ) {
+    return null;
+  }
+
+  const metaPatterns = [
+    /<meta[^>]+(?:property|name)=["'](?:og:description|twitter:description|description)["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:description|twitter:description|description)["'][^>]*>/i,
+  ];
+  for (const pattern of metaPatterns) {
+    const match = html.match(pattern);
+    if (match?.[1]) return cleanDescription(match[1]);
+  }
+  return null;
+};
+
 const fetchExternalDescription = async (
   articleUrl: string | null | undefined,
+  articleTitle: string,
 ): Promise<string | null> => {
   if (!articleUrl) return null;
   try {
@@ -49,14 +82,7 @@ const fetchExternalDescription = async (
       headers: { "User-Agent": "TechFeed/1.0" },
     });
     const html = typeof response.data === "string" ? response.data : "";
-    const metaPatterns = [
-      /<meta[^>]+(?:property|name)=["'](?:og:description|twitter:description|description)["'][^>]+content=["']([^"']+)["'][^>]*>/i,
-      /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:description|twitter:description|description)["'][^>]*>/i,
-    ];
-    for (const pattern of metaPatterns) {
-      const match = html.match(pattern);
-      if (match?.[1]) return cleanDescription(match[1]);
-    }
+    return getValidatedExternalDescription(articleTitle, html);
   } catch {
     return null;
   }
@@ -117,7 +143,10 @@ export const fetchConfiguredApiSource = async (
         }
       }
       if (!description) {
-        description = await fetchExternalDescription(externalUrl);
+        description = await fetchExternalDescription(
+          externalUrl,
+          hit.title?.trim() || "Untitled",
+        );
       }
       return { hit, description, externalUrl };
     }),
