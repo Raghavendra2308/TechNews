@@ -7,7 +7,7 @@ import {
 import type { Article } from '../types/article.types';
 import { invalidateNewsQueryCache } from './newsQuery.service';
 import { normalizeArticleUrl } from '../utils/urlNormalizer';
-import { createArticleTitleHash } from '../utils/titleHash';
+import { createArticleIdentityHash } from '../utils/titleHash';
 import { isLayoffNews, categorizeNews, isTechRelatedCategory } from './newsCategory.service';
 import { detectEnglishLanguage } from './languageDetection.service';
 import { selectNewsImage } from './imageSelection.service';
@@ -81,7 +81,7 @@ export const persistRssArticles = async (
       continue;
     }
 
-    const titleHash = createArticleTitleHash(article.title);
+    const titleHash = createArticleIdentityHash(article.title, normalizedUrl);
     prepared.push({
       ...article,
       normalizedUrl,

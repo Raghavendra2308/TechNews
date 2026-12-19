@@ -14,3 +14,13 @@ export const createArticleTitleHash = (title: string): string =>
   createHash("sha256")
     .update(normalizeArticleTitle(title))
     .digest("hex");
+
+export const createArticleIdentityHash = (
+  title: string,
+  normalizedUrl: string,
+): string =>
+  createHash("sha256")
+    .update(
+      `article-v2\u0000${normalizeArticleTitle(title)}\u0000${normalizedUrl}`,
+    )
+    .digest("hex");

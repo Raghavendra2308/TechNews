@@ -3,8 +3,15 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
+import {
+  backfillDeduplicationArticles,
+  type DeduplicationBackfillArticle,
+} from "../src/scripts/backfillDeduplication";
 import { normalizeArticleUrl } from "../src/utils/urlNormalizer";
-import { createArticleTitleHash } from "../src/utils/titleHash";
+import {
+  createArticleIdentityHash,
+  createArticleTitleHash,
+} from "../src/utils/titleHash";
 import { isLayoffNews } from "../src/services/newsCategory.service";
 import { detectEnglishLanguage } from "../src/services/languageDetection.service";
 import {
@@ -49,6 +56,215 @@ describe("core ingestion utilities", () => {
       createArticleTitleHash("The New AI Platform!"),
       createArticleTitleHash("new ai platform"),
     );
+  });
+
+  it("keeps identical titles distinct when article URLs and sources differ", () => {
+    const title = "The New AI Platform!";
+    const firstArticle = {
+      source: "Publisher One",
+      url: normalizeArticleUrl("https://publisher-one.example/story"),
+    };
+    const secondArticle = {
+      source: "Publisher Two",
+      url: normalizeArticleUrl("https://publisher-two.example/story"),
+    };
+    assert.ok(firstArticle.url);
+    assert.ok(secondArticle.url);
+    assert.notEqual(firstArticle.source, secondArticle.source);
+    assert.notEqual(firstArticle.url, secondArticle.url);
+
+    assert.notEqual(
+      createArticleIdentityHash(title, firstArticle.url),
+      createArticleIdentityHash(title, secondArticle.url),
+    );
+    assert.notEqual(
+      createArticleIdentityHash(title, firstArticle.url),
+      createArticleTitleHash(title),
+    );
+    const sameArticleAlias = normalizeArticleUrl(
+      "http://www.publisher-one.example/story/?utm_source=feed",
+    );
+    assert.equal(sameArticleAlias, firstArticle.url);
+    assert.ok(sameArticleAlias);
+    assert.equal(
+      createArticleIdentityHash(title, sameArticleAlias),
+      createArticleIdentityHash(title, firstArticle.url),
+    );
+  });
+
+  it("upgrades populated title hashes and safely handles PostgreSQL URL collisions", async () => {
+    const title = "The New AI Platform!";
+    const normalizedUrl = normalizeArticleUrl(
+      "https://publisher.example/story",
+    );
+    const collisionAlias =
+      "http://www.publisher.example/story/?utm_source=feed";
+    assert.ok(normalizedUrl);
+    assert.equal(normalizeArticleUrl(collisionAlias), normalizedUrl);
+
+    const articles: DeduplicationBackfillArticle[] = [
+      {
+        id: 1,
+        url: normalizedUrl,
+        title,
+        normalizedUrl,
+        titleHash: createArticleTitleHash(title),
+      },
+      {
+        id: 2,
+        url: collisionAlias,
+        title,
+        normalizedUrl: null,
+        titleHash: createArticleTitleHash(title),
+      },
+    ];
+    const updatedWithUrl: Array<{
+      id: number;
+      titleHash: string;
+      normalizedUrl: string | null;
+    }> = [];
+    const updatedHashOnly: Array<{ id: number; titleHash: string }> = [];
+    const postgresUniqueViolation = Object.assign(
+      new Error(
+        'Raw query failed. Code: "23505". Message: duplicate key value violates unique constraint "News_normalizedUrl_key"',
+      ),
+      {
+        code: "P2010",
+        meta: {
+          code: "23505",
+          message:
+            'duplicate key value violates unique constraint "News_normalizedUrl_key"',
+        },
+      },
+    );
+
+    const result = await backfillDeduplicationArticles(
+      articles,
+      async (id, titleHash, url) => {
+        updatedWithUrl.push({ id, titleHash, normalizedUrl: url });
+        if (id === 2) throw postgresUniqueViolation;
+        return 1;
+      },
+      async (id, titleHash) => {
+        updatedHashOnly.push({ id, titleHash });
+        return 1;
+      },
+    );
+
+    assert.deepEqual(result, {
+      processed: 2,
+      updated: 2,
+      normalizedUrlCollisions: 1,
+      titleHashCollisions: 0,
+    });
+    assert.equal(
+      updatedWithUrl[0].titleHash,
+      createArticleIdentityHash(title, normalizedUrl),
+    );
+    assert.equal(updatedWithUrl[1].normalizedUrl, normalizedUrl);
+    assert.deepEqual(updatedHashOnly, [
+      {
+        id: 2,
+        titleHash: createArticleIdentityHash(
+          title,
+          `${collisionAlias}\u00002`,
+        ),
+      },
+    ]);
+  });
+
+  it("does not count zero-row updates or swallow unrelated PostgreSQL violations", async () => {
+    const title = "The New AI Platform!";
+    const url = "https://publisher.example/story";
+    const normalizedUrl = normalizeArticleUrl(url);
+    assert.ok(normalizedUrl);
+    const article: DeduplicationBackfillArticle = {
+      id: 3,
+      url,
+      title,
+      normalizedUrl: null,
+      titleHash: createArticleTitleHash(title),
+    };
+
+    const noUpdate = await backfillDeduplicationArticles(
+      [article],
+      async () => 0,
+      async () => 0,
+    );
+    assert.equal(noUpdate.updated, 0);
+
+    const unrelatedUniqueViolation = Object.assign(
+      new Error("duplicate key value violates unique constraint News_url_key"),
+      {
+        code: "P2010",
+        meta: {
+          code: "23505",
+          message:
+            'duplicate key value violates unique constraint "News_url_key"',
+        },
+      },
+    );
+    await assert.rejects(
+      backfillDeduplicationArticles(
+        [article],
+        async () => {
+          throw unrelatedUniqueViolation;
+        },
+        async () => 0,
+      ),
+      (error) => error === unrelatedUniqueViolation,
+    );
+  });
+
+  it("handles a PostgreSQL titleHash violation if that unique index reports first", async () => {
+    const article: DeduplicationBackfillArticle = {
+      id: 4,
+      url: "http://www.publisher.example/story/?utm_source=feed",
+      title: "The New AI Platform!",
+      normalizedUrl: null,
+      titleHash: createArticleTitleHash("The New AI Platform!"),
+    };
+    const postgresUniqueViolation = Object.assign(
+      new Error(
+        'Raw query failed. Code: "23505". Message: duplicate key value violates unique constraint "News_titleHash_key"',
+      ),
+      {
+        code: "P2010",
+        meta: {
+          code: "23505",
+          message:
+            'duplicate key value violates unique constraint "News_titleHash_key"',
+        },
+      },
+    );
+    const hashOnlyUpdates: Array<{ id: number; titleHash: string }> = [];
+
+    const result = await backfillDeduplicationArticles(
+      [article],
+      async () => {
+        throw postgresUniqueViolation;
+      },
+      async (id, titleHash) => {
+        hashOnlyUpdates.push({ id, titleHash });
+        return 1;
+      },
+    );
+
+    assert.deepEqual(result, {
+      processed: 1,
+      updated: 1,
+      normalizedUrlCollisions: 0,
+      titleHashCollisions: 1,
+    });
+    assert.deepEqual(hashOnlyUpdates, [
+      {
+        id: article.id,
+        titleHash: createArticleIdentityHash(
+          article.title,
+          `${article.url}\u0000${article.id}`,
+        ),
+      },
+    ]);
   });
 
   it("rejects blank, placeholder, and generic article titles", () => {
