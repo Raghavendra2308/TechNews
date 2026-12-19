@@ -317,6 +317,14 @@ server {
         proxy_read_timeout 60s;
     }
 
+    location /images/ {
+        proxy_pass http://127.0.0.1:__API_PORT__;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
     # Hashed build files: cache for a year. index.html: never cache (new deploys must show at once).
     location /assets/ {
         add_header Cache-Control "public, max-age=31536000, immutable";
