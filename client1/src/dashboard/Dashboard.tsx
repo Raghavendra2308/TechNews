@@ -8,9 +8,7 @@ import { LiveTicker } from "./components/LiveTicker";
 const FEATURE_ROTATION_INTERVAL_MS = 15_000;
 
 export function Dashboard() {
-  const [theme, setTheme] = useState<"dark" | "light">(
-    () => window.localStorage.getItem("techfeed-theme") === "light" ? "light" : "dark",
-  );
+  const [now, setNow] = useState(() => new Date());
   const [currentFeaturedArticleId, setCurrentFeaturedArticleId] = useState<
     number | null
   >(null);
@@ -24,9 +22,9 @@ export function Dashboard() {
   const hasMultipleFeatured = featuredArticles.length > 1;
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    window.localStorage.setItem("techfeed-theme", theme);
-  }, [theme]);
+    const timer = window.setInterval(() => setNow(new Date()), 1_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (featuredArticles.length === 0) {
@@ -131,13 +129,15 @@ export function Dashboard() {
       : featuredArticles.slice(0, 10);
 
   return (
-    <main className="dashboard-root" data-theme={theme}>
-      <DashboardHeader
-        theme={theme}
-        onThemeChange={() => setTheme((current) =>
-          current === "dark" ? "light" : "dark",
-        )}
-      />
+    <main className="dashboard-root">
+      <DashboardHeader now={now} />
+      <time className="tv-body-clock" dateTime={now.toISOString()}>
+        {now.toLocaleTimeString("en-IN", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        })}
+      </time>
 
       {dashboard.isPending ? (
         <div className="dashboard-loading" aria-busy="true">
