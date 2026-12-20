@@ -12,3 +12,13 @@ export const formatRelativeTime = (value: string): string => {
 
   return formatter.format(Math.round(hours / 24), "day");
 };
+
+export const formatAbsoluteTime = (value: string): string => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Time unavailable";
+
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+};

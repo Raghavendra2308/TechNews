@@ -13,7 +13,7 @@ const envSchema = z.object({
       (minutes) => [5, 10, 12, 15, 20, 30, 60].includes(minutes),
       "INGESTION_INTERVAL_MINUTES must be one of 5, 10, 12, 15, 20, 30, or 60",
     )
-    .default(30),
+    .default(5),
   INGESTION_SECRET: z.string().trim().min(16).optional(),
   NEWS_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(3),
 });

@@ -25,7 +25,7 @@ export const insertNewsArticles = async (
       VALUES
         (${article.title}, ${article.description}, ${article.url},
          ${article.normalizedUrl}, ${article.titleHash}, ${article.image},
-         ${article.publishedAt}, ${article.category}, ${sourceId})
+         ${article.publishedAt.toISOString()}::timestamptz, ${article.category}, ${sourceId})
       ON CONFLICT DO NOTHING
     `;
     inserted += Number(result);

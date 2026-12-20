@@ -38,17 +38,13 @@ const getNewsQueryCacheKey = ({
   search,
   dateFrom,
   dateTo,
-  sort,
-  latest,
-}: Pick<NewsQuery, "category" | "source" | "search" | "dateFrom" | "dateTo" | "sort" | "latest">, todayStart: Date): string =>
+}: Pick<NewsQuery, "category" | "source" | "search" | "dateFrom" | "dateTo">, todayStart: Date): string =>
   JSON.stringify([
     category ?? null,
     source ?? null,
     search ?? null,
     dateFrom ?? null,
     dateTo ?? null,
-    sort ?? null,
-    latest ?? null,
     todayStart.toISOString(),
   ]);
 
@@ -120,12 +116,7 @@ const getNewsQueryFeed = async (
     pendingQuery = (async () => {
       const sourceArticles = await findNewsArticles(where);
       const sections = selectNewsSections(sourceArticles, dateWindow);
-      const latestArticleIds = [...sourceArticles]
-        .sort(
-          (left, right) =>
-            right.publishedAt.getTime() - left.publishedAt.getTime() ||
-            right.id - left.id,
-        )
+      const latestArticleIds = sections.latestArticles
         .slice(0, 10)
         .map(({ id }) => id);
       const feed: NewsQueryFeed = {
@@ -181,7 +172,7 @@ export const getNewsPage = async ({
     dateWindow,
   );
   const cacheKey = getNewsQueryCacheKey(
-    { category, source, search, dateFrom, dateTo, sort, latest },
+    { category, source, search, dateFrom, dateTo },
     dateWindow.todayStart,
   );
   const feed = await getNewsQueryFeed(cacheKey, where, dateWindow);

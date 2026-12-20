@@ -354,7 +354,7 @@ describe("news section date windows", () => {
     );
   });
 
-  it("ranks relevant stories by topic strength, recency, and source coverage", () => {
+  it("puts the newest featured stories first", () => {
     const now = new Date("2026-12-17T10:30:00.000Z");
     const dateWindow = getNewsDateWindow(now);
     const articles = [
@@ -388,7 +388,7 @@ describe("news section date windows", () => {
 
     assert.deepEqual(
       sections.featuredArticles.map(({ id }) => id),
-      [41, 42, 43, 40],
+      [40, 41, 42, 43],
     );
   });
 

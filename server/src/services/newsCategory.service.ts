@@ -402,8 +402,7 @@ export const categorizeNews = (title: string, description: string | null): strin
     text.includes("plug-in hybrid") ||
     text.includes("adas") ||
     text.includes("autonomous driving") ||
-    /\bevs?\b/.test(text) ||
-    /\bsuvs?\b/.test(text)
+    /\bevs?\b/.test(text)
   ) {
     return "Electric Vehicles & Automotive Tech";
   }
@@ -434,7 +433,7 @@ export const categorizeNews = (title: string, description: string | null): strin
     /\bfda\b/.test(text) ||
     /\bcdc\b/.test(text) ||
     /\bnih\b/.test(text) ||
-    /\bwho\b/.test(text) ||
+    /\bWHO\b/.test(`${title} ${description ?? ""}`) ||
     /\bdna\b/.test(text) ||
     /\brna\b/.test(text) ||
     /\bmrna\b/.test(text)

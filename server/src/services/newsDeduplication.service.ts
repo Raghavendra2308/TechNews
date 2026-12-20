@@ -347,12 +347,7 @@ const hasConflictingModelIdentifiers = (
   if (left.size === 0 || right.size === 0) return false;
 
   return ![...left].some((leftIdentifier) =>
-    [...right].some(
-      (rightIdentifier) =>
-        leftIdentifier === rightIdentifier ||
-        leftIdentifier.startsWith(rightIdentifier) ||
-        rightIdentifier.startsWith(leftIdentifier),
-    ),
+    right.has(leftIdentifier),
   );
 };
 
@@ -408,6 +403,10 @@ const getDuplicateScore = (
     left.features.anchors,
     right.features.anchors,
   );
+
+  if (titleSimilarity >= 0.98 && sharedTitleTokens >= 3) {
+    return 1.8;
+  }
 
   const isNearDuplicate =
     (titleSimilarity >= 0.88 && sharedTitleTokens >= 4) ||
@@ -508,30 +507,40 @@ export const groupNewsEventsWithMembers = <
 
     const matchingGroups = [...candidateGroups]
       .sort((left, right) => left.order - right.order)
-      .map((group) => ({
-        group,
-        score: group.members.some(
-          ({ normalizedUrl }) =>
-            normalizedUrl !== null &&
-            normalizedUrl === candidate.normalizedUrl,
-        )
-          ? 2
-          : getDuplicateScore(group.anchor, candidate),
-      }))
+      .map((group) => {
+        if (
+          group.members.some(
+            ({ normalizedUrl }) =>
+              normalizedUrl !== null &&
+              normalizedUrl === candidate.normalizedUrl,
+          )
+        ) {
+          return { group, score: 2 };
+        }
+        let bestGroupScore: number | null = null;
+        for (const member of group.members) {
+          const score = getDuplicateScore(member, candidate);
+          if (
+            score !== null &&
+            (bestGroupScore === null || score > bestGroupScore)
+          ) {
+            bestGroupScore = score;
+          }
+        }
+        return { group, score: bestGroupScore };
+      })
       .filter(
         (match): match is { group: ArticleGroup<T>; score: number } =>
           match.score !== null,
       )
-      .sort((left, right) => right.score - left.score);
+      .sort(
+        (left, right) =>
+          right.score - left.score || left.group.order - right.group.order,
+      );
 
     const bestMatch = matchingGroups[0];
-    const secondBestMatch = matchingGroups[1];
-    const isAmbiguousMatch =
-      bestMatch !== undefined &&
-      secondBestMatch !== undefined &&
-      bestMatch.score - secondBestMatch.score < 0.05;
 
-    if (!bestMatch || isAmbiguousMatch) {
+    if (!bestMatch) {
       const group: ArticleGroup<T> = {
         anchor: candidate,
         members: [candidate],

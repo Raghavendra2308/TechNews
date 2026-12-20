@@ -55,6 +55,29 @@ const cleanDescription = (value: string | null | undefined): string | null => {
     : null;
 };
 
+const getInlineArticleImage = (
+  sourceName: string,
+  ...contents: Array<string | null | undefined>
+): string | null => {
+  const source = newsSources.find(({ name }) => name === sourceName);
+  if (!source) return null;
+
+  for (const content of contents) {
+    const imageMatch = content?.match(
+      /<img\b[^>]*?\b(?:src|data-src)=["']([^"']+)["']/i,
+    );
+    const imageUrl = imageMatch?.[1]?.trim();
+    if (!imageUrl) continue;
+
+    try {
+      return new URL(imageUrl, source.websiteUrl).toString();
+    } catch {
+      continue;
+    }
+  }
+  return null;
+};
+
 const parseWithRetry = async (
   sourceName: string,
   feedUrl: string,
@@ -68,6 +91,7 @@ const parseWithRetry = async (
         status === 429 ||
         (typeof status === "number" && status >= 500) ||
         (error as { code?: string }).code === "ETIMEDOUT" ||
+        (error as { code?: string }).code === "ECONNABORTED" ||
         (error as { code?: string }).code === "ECONNRESET";
       if (!shouldRetry || attempt === 3) throw error;
       console.warn(
@@ -90,24 +114,32 @@ export const fetchConfiguredRssSource = async (
 
   try {
     const feed = await parseWithRetry(sourceName, source.feedUrl);
-    const articles: Article[] = feed.items.map((item) => {
+    const articles: Article[] = feed.items.flatMap((item) => {
       const title = item.title ?? 'Untitled';
-      const description = cleanDescription(
-        item.contentSnippet ??
-        item.summary ??
-        item.content ??
-        null,
-      );
       const dateValue = item.isoDate ?? item.pubDate;
-      const parsedDate = dateValue ? new Date(dateValue) : new Date();
-
+      if (!dateValue) {
+        console.warn(`${sourceName} RSS item missing publication date; skipping "${title}".`);
+        return [];
+      }
+      const parsedDate = new Date(dateValue);
       if (Number.isNaN(parsedDate.getTime())) {
-        throw new Error(
-          `${sourceName} returned an invalid publication date for "${title}"`,
-        );
+        console.warn(`${sourceName} RSS item has invalid publication date "${dateValue}"; skipping "${title}".`);
+        return [];
       }
 
-      return {
+      const description = cleanDescription(
+        item.content ??
+        item.summary ??
+        item.contentSnippet ??
+        null,
+      );
+      const inlineImage = getInlineArticleImage(
+        sourceName,
+        item.content,
+        item.summary,
+      );
+
+      return [{
         title,
         description,
         url: item.link ?? '',
@@ -115,12 +147,15 @@ export const fetchConfiguredRssSource = async (
         titleHash: "",
         image: selectRssImage(
           {
-            url: item.mediaThumbnail?.$?.url,
-            type: item.mediaThumbnail?.$?.type,
-          },
-          {
             url: item.media?.$?.url,
             type: item.media?.$?.type,
+          },
+          {
+            url: inlineImage,
+          },
+          {
+            url: item.mediaThumbnail?.$?.url,
+            type: item.mediaThumbnail?.$?.type,
           },
           {
             url: item.enclosure?.url,
@@ -131,7 +166,7 @@ export const fetchConfiguredRssSource = async (
         sourceName,
         categories: item.categories ?? [],
         category: "",
-      };
+      }];
     });
     const cutoff = new Date(
       Date.now() - env.newsRetentionDays * 24 * 60 * 60 * 1000,

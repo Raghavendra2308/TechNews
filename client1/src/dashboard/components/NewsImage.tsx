@@ -1,23 +1,34 @@
 import { useEffect, useState } from "react";
 import type { NewsArticle } from "../../news.types";
-import { getFallbackImage } from "./newsImageFallback";
+import {
+  getFallbackImage,
+  GLOBAL_FALLBACK_IMAGE,
+  isCategoryFallbackImage,
+} from "./newsImageFallback";
 
-export function NewsImage({ article, eager = false, className = "" }: {
+export function NewsImage({ article, eager = false, className = "", neutralFallback = false }: {
   article: NewsArticle;
   eager?: boolean;
   className?: string;
+  neutralFallback?: boolean;
 }) {
-  const originalUrl = article.image?.trim();
+  const providedUrl = article.image?.trim();
+  const originalUrl = neutralFallback && isCategoryFallbackImage(providedUrl)
+    ? undefined
+    : providedUrl;
   const fallbackUrl = getFallbackImage(article);
-  const [currentUrl, setCurrentUrl] = useState(originalUrl || fallbackUrl);
-  const [failedUrl, setFailedUrl] = useState<string>();
+  const imageCandidates = [...new Set(
+    [originalUrl, fallbackUrl, GLOBAL_FALLBACK_IMAGE].filter(
+      (url): url is string => Boolean(url),
+    ),
+  )];
+  const [currentUrl, setCurrentUrl] = useState(imageCandidates[0] ?? "");
 
   useEffect(() => {
-    setFailedUrl(undefined);
-    setCurrentUrl(originalUrl || fallbackUrl);
+    setCurrentUrl(imageCandidates[0] ?? "");
   }, [article.id, originalUrl, fallbackUrl]);
 
-  if (!currentUrl || failedUrl === currentUrl) {
+  if (!currentUrl) {
     return <div className={`news-image-fallback ${className}`} aria-hidden="true" />;
   }
 
@@ -29,14 +40,10 @@ export function NewsImage({ article, eager = false, className = "" }: {
       alt=""
       loading={eager ? "eager" : "lazy"}
       decoding="async"
-      referrerPolicy="no-referrer"
+      referrerPolicy="strict-origin-when-cross-origin"
       onError={() => {
-        if (currentUrl !== fallbackUrl) {
-          setFailedUrl(currentUrl);
-          setCurrentUrl(fallbackUrl);
-          return;
-        }
-        setFailedUrl(currentUrl);
+        const currentIndex = imageCandidates.indexOf(currentUrl);
+        setCurrentUrl(imageCandidates[currentIndex + 1] ?? "");
       }}
     />
   );

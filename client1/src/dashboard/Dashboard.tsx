@@ -1,18 +1,27 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNewsDashboard } from "../useNewsDashboard";
 import type { NewsArticle } from "../news.types";
 import { DashboardHeader } from "./components/DashboardHeader";
 import { FeaturedStory } from "./components/FeaturedStory";
 import { LiveTicker } from "./components/LiveTicker";
 
+const FEATURE_ROTATION_INTERVAL_MS = 15_000;
+
 export function Dashboard() {
   const [theme, setTheme] = useState<"dark" | "light">(
     () => window.localStorage.getItem("techfeed-theme") === "light" ? "light" : "dark",
   );
-  const [featuredIndex, setFeaturedIndex] = useState(0);
+  const [currentFeaturedArticleId, setCurrentFeaturedArticleId] = useState<
+    number | null
+  >(null);
   const dashboard = useNewsDashboard({});
   const featuredArticles = dashboard.featuredArticles;
-  const currentArticleIdRef = useRef<number | null>(null);
+  const featuredArticlesRef = useRef<NewsArticle[]>(featuredArticles);
+  const hasNextFeaturedPageRef = useRef(dashboard.hasNextFeaturedPage);
+  const pendingFeaturedIndexRef = useRef<number | null>(null);
+  featuredArticlesRef.current = featuredArticles;
+  hasNextFeaturedPageRef.current = dashboard.hasNextFeaturedPage;
+  const hasMultipleFeatured = featuredArticles.length > 1;
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -20,56 +29,106 @@ export function Dashboard() {
   }, [theme]);
 
   useEffect(() => {
-    if (dashboard.featuredArticles.length < 2) return;
-    const timer = window.setInterval(
-      () => setFeaturedIndex((index) =>
-        (index + 1) % dashboard.featuredArticles.length,
-      ),
-      15_000,
-    );
-    return () => window.clearInterval(timer);
-  }, [dashboard.featuredArticles.length]);
-
-  useEffect(() => {
-    if (!featuredArticles.length) {
-      currentArticleIdRef.current = null;
-      setFeaturedIndex(0);
+    if (featuredArticles.length === 0) {
+      setCurrentFeaturedArticleId(null);
       return;
     }
 
-    const currentId = currentArticleIdRef.current;
-    if (currentId !== null) {
-      const retainedIndex = featuredArticles.findIndex(
-        (article) => article.id === currentId,
-      );
-      if (retainedIndex >= 0) {
-        setFeaturedIndex(retainedIndex);
-        return;
-      }
+    if (
+      !featuredArticles.some(
+        (article) => article.id === currentFeaturedArticleId,
+      )
+    ) {
+      setCurrentFeaturedArticleId(featuredArticles[0].id);
+    }
+  }, [currentFeaturedArticleId, featuredArticles]);
+
+  useEffect(() => {
+    const pendingIndex = pendingFeaturedIndexRef.current;
+    if (pendingIndex === null) return;
+
+    if (pendingIndex === -1) {
+      if (dashboard.hasNextFeaturedPage || featuredArticles.length === 0) return;
+      pendingFeaturedIndexRef.current = null;
+      setCurrentFeaturedArticleId(featuredArticles[featuredArticles.length - 1].id);
+      return;
     }
 
-    if (featuredIndex >= featuredArticles.length) {
-      setFeaturedIndex(0);
-    }
-  }, [featuredArticles, featuredIndex]);
+    if (!featuredArticles[pendingIndex]) return;
 
-  const latestArticleIds = new Set(dashboard.latestArticleIds);
-  const featuredArticle = featuredArticles[featuredIndex % featuredArticles.length] as
+    pendingFeaturedIndexRef.current = null;
+    setCurrentFeaturedArticleId(featuredArticles[pendingIndex].id);
+  }, [dashboard.hasNextFeaturedPage, featuredArticles]);
+
+  const advanceToNextArticle = useCallback(() => {
+    const list = featuredArticlesRef.current;
+    if (list.length < 2) return;
+
+    const currentIndex = list.findIndex(
+      (article) => article.id === currentFeaturedArticleId,
+    );
+    const nextIndex = currentIndex + 1;
+    if (nextIndex < list.length) {
+      setCurrentFeaturedArticleId(list[nextIndex].id);
+      return;
+    }
+    if (hasNextFeaturedPageRef.current) return;
+    setCurrentFeaturedArticleId(list[0].id);
+  }, [currentFeaturedArticleId]);
+
+  useEffect(() => {
+    if (!hasMultipleFeatured) return;
+    const timer = window.setInterval(
+      advanceToNextArticle,
+      FEATURE_ROTATION_INTERVAL_MS,
+    );
+    return () => window.clearInterval(timer);
+  }, [advanceToNextArticle, hasMultipleFeatured]);
+
+  const currentIndex = featuredArticles.findIndex(
+    (article) => article.id === currentFeaturedArticleId,
+  );
+  const featuredIndex = currentIndex >= 0 ? currentIndex : 0;
+  const featuredArticle = featuredArticles[featuredIndex] as
     | NewsArticle
     | undefined;
-  if (featuredArticle) {
-    currentArticleIdRef.current = featuredArticle.id;
-  }
   const trendingIds = new Set(
     dashboard.trendingArticles.map(({ article }) => article.id),
   );
 
-  const moveFeatured = (direction: -1 | 1) => {
-    if (!featuredArticles.length) return;
-    setFeaturedIndex((index) =>
-      (index + direction + featuredArticles.length) % featuredArticles.length,
-    );
-  };
+  const moveFeatured = useCallback(
+    (direction: -1 | 1) => {
+      const list = featuredArticlesRef.current;
+      if (!list.length) return;
+      const currentIndex = list.findIndex(
+        (article) => article.id === currentFeaturedArticleId,
+      );
+      const startIndex = currentIndex >= 0 ? currentIndex : 0;
+      const nextIndex = startIndex + direction;
+      if (
+        nextIndex >= list.length &&
+        direction > 0 &&
+        hasNextFeaturedPageRef.current
+      ) {
+        pendingFeaturedIndexRef.current = nextIndex;
+        void dashboard.fetchNextFeaturedPage();
+        return;
+      }
+      if (nextIndex < 0 && hasNextFeaturedPageRef.current) {
+        pendingFeaturedIndexRef.current = -1;
+        void dashboard.fetchNextFeaturedPage();
+        return;
+      }
+      const wrappedIndex = (nextIndex + list.length) % list.length;
+      setCurrentFeaturedArticleId(list[wrappedIndex].id);
+    },
+    [currentFeaturedArticleId, dashboard.fetchNextFeaturedPage],
+  );
+
+  const tickerArticles =
+    dashboard.articles.length > 0
+      ? dashboard.articles
+      : featuredArticles.slice(0, 10);
 
   return (
     <main className="dashboard-root" data-theme={theme}>
@@ -99,11 +158,13 @@ export function Dashboard() {
                 key={featuredArticle.id}
                 article={featuredArticle}
                 isTrending={trendingIds.has(featuredArticle.id)}
-                isLatest={latestArticleIds.has(featuredArticle.id)}
                 onPrevious={() => moveFeatured(-1)}
                 onNext={() => moveFeatured(1)}
-                activeIndex={featuredIndex % featuredArticles.length}
-                totalStories={featuredArticles.length}
+                canGoPrevious={featuredArticles.length > 0}
+                canGoNext={
+                  featuredIndex < featuredArticles.length - 1 ||
+                  dashboard.hasNextFeaturedPage
+                }
               />
             ) : (
               <div className="featured-empty">No featured story available.</div>
@@ -112,7 +173,7 @@ export function Dashboard() {
         </div>
       )}
 
-      <LiveTicker articles={dashboard.articles} />
+      <LiveTicker articles={tickerArticles} />
     </main>
   );
 }

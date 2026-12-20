@@ -145,6 +145,10 @@ export const selectNewsSections = <
     })
     .sort(
       (left, right) =>
+        (right.event.latestPublishedAt?.getTime() ??
+          right.event.article.publishedAt.getTime()) -
+          (left.event.latestPublishedAt?.getTime() ??
+            left.event.article.publishedAt.getTime()) ||
         right.score - left.score ||
         compareByPublicationDate(left.event.article, right.event.article),
     )

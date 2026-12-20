@@ -122,5 +122,5 @@ export const persistRssArticles = async (
   console.log(
     `${sourceName} RSS fetch: feedItems=${feedItemCount}, invalid=${stats.invalid}, invalidTitle=${stats.invalidTitle}, urlDuplicates=${stats.urlDuplicates}, blocklisted=${stats.blocklisted}, nonEnglish=${stats.nonEnglish}, uncategorized=${stats.uncategorized}, titleDuplicates=${stats.titleDuplicates}, inserted=${insertedCount}`,
   );
-  return uniquePrepared;
+  return insertedCount > 0 ? uniquePrepared : [];
 };

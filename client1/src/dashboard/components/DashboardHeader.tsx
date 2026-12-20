@@ -5,31 +5,45 @@ export function DashboardHeader({ theme, onThemeChange }: {
   onThemeChange: () => void;
 }) {
   const [now, setNow] = useState(() => new Date());
+  const [isFullscreen, setIsFullscreen] = useState(
+    () => Boolean(document.fullscreenElement),
+  );
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1_000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen();
-    } else {
-      void document.documentElement.requestFullscreen();
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    return () =>
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      setIsFullscreen(Boolean(document.fullscreenElement));
     }
   };
 
   return (
     <header className="tv-header absolute inset-x-0 top-0 z-40 h-[80px] px-[clamp(40px,4vw,150px)] flex min-w-0 items-center justify-between border-0 bg-transparent max-[680px]:h-[64px] max-[680px]:px-[14px]">
       <div className="tv-header-left flex items-center gap-3 max-[680px]:gap-2">
-        <a className="flex h-[52px] items-center no-underline text-white max-[680px]:h-[38px]" href="https://star-knowledge.com/" target="_blank" rel="noreferrer" aria-label="Star Knowledge">
-          <span className="text-[14px] leading-none font-bold tracking-[-0.4px] max-[680px]:text-[12px]">STAR</span>
+        <a className="flex items-center no-underline" href="https://star-knowledge.com/" target="_blank" rel="noreferrer" aria-label="Star Knowledge">
           <img
-            className="-mr-[34px] h-[68px] w-[68px] shrink-0 -translate-y-[12px] object-contain max-[680px]:-mr-[28px] max-[680px]:h-[48px] max-[680px]:w-[48px] max-[680px]:-translate-y-[9px]"
-            src="/star-knowledge-symbol.png"
-            alt=""
+            className="tv-brand-logo h-auto w-[clamp(150px,11vw,320px)] object-contain max-[680px]:w-[130px]"
+            src="/star-knowledge-logo-official.webp"
+            alt="Star Knowledge"
           />
-          <span className="text-[14px] leading-none font-bold tracking-[-0.4px] max-[680px]:text-[12px]">KNOWLEDGE</span>
         </a>
         <span className="h-[46px] w-px bg-[#263449]" aria-hidden="true" />
         <a className="flex items-center gap-[10px] no-underline text-[#f6f8fc]" href="/" aria-label="TechFeed home">
@@ -48,8 +62,8 @@ export function DashboardHeader({ theme, onThemeChange }: {
         </a>
       </div>
 
-      <div className="flex items-center gap-4 max-[680px]:gap-2">
-        <span className="flex h-[34px] items-center gap-[7px] rounded-full border border-[#ff4057] px-3 text-[12px] font-extrabold tracking-[0.08em] text-[#ff6678] max-[680px]:h-[30px]">
+      <div className="tv-header-controls flex items-center gap-4 max-[680px]:gap-2">
+        <span className="tv-header-live flex h-[34px] items-center gap-[7px] rounded-full border border-[#ff4057] px-3 text-[12px] font-extrabold tracking-[0.08em] text-[#ff6678] max-[680px]:h-[30px]">
           <i className="h-2 w-2 rounded-full bg-[#ff4057] shadow-[0_0_12px_rgba(255,64,87,0.8)]" />
           LIVE
         </span>
@@ -71,9 +85,13 @@ export function DashboardHeader({ theme, onThemeChange }: {
             hour12: true,
           })}
         </time>
-        <button type="button" onClick={toggleFullscreen} className="grid h-[42px] w-[42px] place-items-center rounded-lg border border-[#263449] bg-[#111827] text-[#dce6f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2583f5]" aria-label="Toggle fullscreen">
+        <button type="button" onClick={() => void toggleFullscreen()} className="grid h-[42px] w-[42px] place-items-center rounded-lg border border-[#263449] bg-[#111827] text-[#dce6f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2583f5]" aria-label="Toggle fullscreen" title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}>
           <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+            {isFullscreen ? (
+              <path d="M9 4v5H4M15 4v5h5M20 15h-5v5M9 20v-5H4" />
+            ) : (
+              <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+            )}
           </svg>
         </button>
         <button type="button" onClick={onThemeChange} className="flex h-[42px] w-[116px] items-center justify-center gap-2 rounded-[10px] border border-[#263449] bg-[#111827] px-[10px] text-[13px] font-bold text-[#dce6f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2583f5]" aria-label="Change theme">

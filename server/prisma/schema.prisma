@@ -20,7 +20,7 @@ model NewsSource {
   websiteUrl String
   feedUrl    String
   sourceType String
-  createdAt  DateTime @default(now())
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
   news News[]
 }
 
@@ -34,8 +34,8 @@ model News {
   normalizedUrl String?  @unique
   titleHash   String?    @unique
   image       String?
-  publishedAt DateTime
-  createdAt   DateTime   @default(now())
+  publishedAt DateTime   @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
   category    String?
 
   sourceId    Int

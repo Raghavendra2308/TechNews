@@ -22,8 +22,9 @@ import {
 } from "../src/services/imageSelection.service";
 import { categoryFallbackImages } from "../src/config/imageConfig";
 import {
-  FALLBACK_IMAGES,
   getFallbackImage,
+  GLOBAL_FALLBACK_IMAGE,
+  isCategoryFallbackImage,
 } from "../../client1/src/dashboard/components/newsImageFallback";
 import { getNewsRetentionCutoff } from "../src/services/newsCleanUp.service";
 import {
@@ -452,33 +453,22 @@ describe("core ingestion utilities", () => {
     assert.equal(selectRssImage({ url: "not-a-url" }), null);
   });
 
-  it("covers every backend category with a deterministic frontend fallback", () => {
-    assert.deepEqual(
-      Object.keys(FALLBACK_IMAGES).sort(),
-      Object.keys(categoryFallbackImages).sort(),
-    );
-    for (const [category, files] of Object.entries(FALLBACK_IMAGES)) {
-      const backendFiles = new Set(
-        categoryFallbackImages[category].map((image) =>
-          path.basename(image),
-        ),
-      );
-      for (const file of files) {
-        assert.equal(
-          backendFiles.has(file),
-          true,
-          `${file} should be configured for ${category} on the backend`,
-        );
-      }
-    }
+  it("uses a neutral frontend fallback instead of a category placeholder", () => {
     const article = {
       id: 17,
       title: "Routine software update",
       category: "Gadgets & Cybersecurity",
     };
-    const first = getFallbackImage(article);
-    assert.equal(getFallbackImage(article), first);
-    assert.match(first, /^\/images\/categories\/cybersecurity-[1-3]\.webp$/);
+    assert.equal(getFallbackImage(article), "");
+    assert.equal(GLOBAL_FALLBACK_IMAGE, "");
+    assert.equal(
+      isCategoryFallbackImage("/images/categories/cybersecurity-4.webp"),
+      true,
+    );
+    assert.equal(
+      isCategoryFallbackImage("https://cdn.example.com/story-photo.webp"),
+      false,
+    );
   });
 
   it("provides ten distinct fallback choices for every supported category", () => {

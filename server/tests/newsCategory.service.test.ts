@@ -39,6 +39,22 @@ describe("news categorization", () => {
       "General",
     );
     assert.equal(
+      categorizeNews("Amazon versus Walmart – the race for faster delivery who pays", null),
+      "General",
+    );
+    assert.equal(
+      categorizeNews("Border Patrol agent concedes woman who was driving away", null),
+      "General",
+    );
+    assert.equal(
+      categorizeNews("WHO releases new global health tech guidelines", null),
+      "Biotechnology & Health Tech",
+    );
+    assert.equal(
+      categorizeNews("Used SUV sales rise after the holiday season", null),
+      "General",
+    );
+    assert.equal(
       categorizeNews("AI startup raises a new funding round", null),
       "Artificial Intelligence",
     );

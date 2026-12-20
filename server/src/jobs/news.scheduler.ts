@@ -42,6 +42,12 @@ export const runConfiguredNewsIngestion = async (): Promise<void> => {
             articleCount: articles.length,
             durationMs: Date.now() - startedAt,
           };
+          if (articles.length > 0) {
+            publishNewsUpdate({
+              completedAt: new Date().toISOString(),
+              successfulSources: 1,
+            });
+          }
         } catch (error) {
           results[index] = {
             name,
@@ -74,10 +80,6 @@ export const runConfiguredNewsIngestion = async (): Promise<void> => {
       }
     }
 
-    publishNewsUpdate({
-      completedAt: new Date().toISOString(),
-      successfulSources: results.filter((result) => result.success).length,
-    });
   });
 };
 

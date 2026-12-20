@@ -36,6 +36,15 @@ export const fetchNewsPage = async (
       )
     }
 
+    if (
+      response.data.featuredPagination &&
+      response.data.featuredPagination.page !== featuredPage
+    ) {
+      throw new Error(
+        `News API returned featured page ${response.data.featuredPagination.page} while requesting featured page ${featuredPage}`,
+      )
+    }
+
     return response.data
   } catch (error) {
     if (
