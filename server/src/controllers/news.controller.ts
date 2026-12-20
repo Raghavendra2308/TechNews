@@ -13,6 +13,8 @@ import {
 } from "../models/news.model";
 import { runConfiguredNewsIngestion } from "../jobs/news.scheduler";
 import { ApiError } from "../utils/ApiError";
+import { withIngestionLock } from "../services/ingestion.lock";
+import type { Article } from "../types/article.types";
 
 type NewsQueryLocals = ValidatedQueryLocals<NewsQuery>;
 
@@ -27,17 +29,26 @@ export const listNews: RequestHandler<
   response.status(200).json(result);
 };
 
-export const fetchArsTechnicaNews: RequestHandler = async (
-  _request,
-  response,
-) => {
-  const articles = await fetchConfiguredRssSource("Ars Technica");
-  response.status(200).json({
-    success: true,
-    total: articles.length,
-    data: articles,
-  });
-};
+type IngestionLockRunner = <T>(run: () => Promise<T>) => Promise<T>;
+
+export const createFetchArsTechnicaNewsHandler = (
+  fetchSource: (sourceName: string) => Promise<Article[]> =
+    fetchConfiguredRssSource,
+  runWithLock: IngestionLockRunner = withIngestionLock,
+): RequestHandler =>
+  async (_request, response) => {
+    const articles = await runWithLock(() =>
+      fetchSource("Ars Technica"),
+    );
+    response.status(200).json({
+      success: true,
+      total: articles.length,
+      data: articles,
+    });
+  };
+
+export const fetchArsTechnicaNews =
+  createFetchArsTechnicaNewsHandler();
 
 export const getNewsById: RequestHandler = async (request, response) => {
   const id = Number(request.params.id);

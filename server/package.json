@@ -4,7 +4,7 @@
   "description": "",
   "main": "dist/src/server.js",
   "scripts": {
-    "test": "tsx --test tests/news.validator.test.ts tests/newsCategory.service.test.ts tests/newsDeduplication.service.test.ts tests/newsSections.service.test.ts tests/newsQueryFilters.service.test.ts tests/coreUtilities.test.ts",
+    "test": "tsx --test tests/news.validator.test.ts tests/newsCategory.service.test.ts tests/newsDeduplication.service.test.ts tests/newsSections.service.test.ts tests/newsQueryFilters.service.test.ts tests/coreUtilities.test.ts tests/ingestionLock.test.ts",
     "dev": "nodemon --watch src --ext ts,json --exec tsx src/server.ts",
     "build": "tsc && node -e \"require('fs').cpSync('generated', 'dist/generated', { recursive: true })\"",
     "start": "node dist/src/server.js",

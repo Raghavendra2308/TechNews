@@ -4,11 +4,7 @@ import { fetchConfiguredRssSource } from "../services/configuredRss.service";
 import { fetchConfiguredApiSource } from "../services/configuredApi.service";
 import { publishNewsUpdate } from "../services/newsEvents.service";
 import { env } from "../config";
-import {
-  releaseIngestionLock,
-  tryAcquireIngestionLock,
-} from "../services/ingestion.lock";
-import { ApiError } from "../utils/ApiError";
+import { withIngestionLock } from "../services/ingestion.lock";
 
 const SOURCE_CONCURRENCY = 5;
 
@@ -21,11 +17,7 @@ interface SourceResult {
 }
 
 export const runConfiguredNewsIngestion = async (): Promise<void> => {
-  if (!tryAcquireIngestionLock()) {
-    throw new ApiError(409, "A news ingestion run is already in progress");
-  }
-
-  try {
+  await withIngestionLock(async () => {
     console.info(
       `Fetching news from ${newsSources.length} configured sources (concurrency=${SOURCE_CONCURRENCY}).`,
     );
@@ -86,9 +78,7 @@ export const runConfiguredNewsIngestion = async (): Promise<void> => {
       completedAt: new Date().toISOString(),
       successfulSources: results.filter((result) => result.success).length,
     });
-  } finally {
-    releaseIngestionLock();
-  }
+  });
 };
 
 export const scheduleNewsFetch = (): void => {
