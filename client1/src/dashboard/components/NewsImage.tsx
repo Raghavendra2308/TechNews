@@ -3,19 +3,14 @@ import type { NewsArticle } from "../../news.types";
 import {
   getFallbackImage,
   GLOBAL_FALLBACK_IMAGE,
-  isCategoryFallbackImage,
 } from "./newsImageFallback";
 
-export function NewsImage({ article, eager = false, className = "", neutralFallback = false }: {
+export function NewsImage({ article, eager = false, className = "" }: {
   article: NewsArticle;
   eager?: boolean;
   className?: string;
-  neutralFallback?: boolean;
 }) {
-  const providedUrl = article.image?.trim();
-  const originalUrl = neutralFallback && isCategoryFallbackImage(providedUrl)
-    ? undefined
-    : providedUrl;
+  const originalUrl = article.image?.trim();
   const fallbackUrl = getFallbackImage(article);
   const imageCandidates = [...new Set(
     [originalUrl, fallbackUrl, GLOBAL_FALLBACK_IMAGE].filter(

@@ -24,7 +24,6 @@ import { categoryFallbackImages } from "../src/config/imageConfig";
 import {
   getFallbackImage,
   GLOBAL_FALLBACK_IMAGE,
-  isCategoryFallbackImage,
 } from "../../client1/src/dashboard/components/newsImageFallback";
 import { getNewsRetentionCutoff } from "../src/services/newsCleanUp.service";
 import {
@@ -461,14 +460,6 @@ describe("core ingestion utilities", () => {
     };
     assert.equal(getFallbackImage(article), "");
     assert.equal(GLOBAL_FALLBACK_IMAGE, "");
-    assert.equal(
-      isCategoryFallbackImage("/images/categories/cybersecurity-4.webp"),
-      true,
-    );
-    assert.equal(
-      isCategoryFallbackImage("https://cdn.example.com/story-photo.webp"),
-      false,
-    );
   });
 
   it("provides ten distinct fallback choices for every supported category", () => {

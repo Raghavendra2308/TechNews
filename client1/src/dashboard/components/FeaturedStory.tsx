@@ -52,7 +52,6 @@ export function FeaturedStory({
       <NewsImage
         article={article}
         eager
-        neutralFallback
         className="featured-image"
       />
       <div
