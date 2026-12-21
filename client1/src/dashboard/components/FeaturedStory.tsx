@@ -60,7 +60,7 @@ export function FeaturedStory({
         aria-hidden="true"
       />
 
-      <div className="featured-content absolute z-[2] left-[clamp(40px,4vw,150px)] top-1/2 w-[43.5%] max-w-[1180px] -translate-y-[48%]">
+      <div className="featured-content absolute z-[2] left-[clamp(40px,4vw,150px)] top-1/2 w-[43.5%] max-w-[1180px]">
         <div className="mb-[clamp(10px,1.4vh,16px)] flex min-w-0 flex-wrap items-center gap-[12px]">
           {isTrending && (
             <span className="featured-badge inline-flex h-[42px] items-center gap-2 rounded-full border border-[#ff7a1a]/70 bg-[linear-gradient(90deg,rgba(125,31,12,0.94),rgba(89,24,13,0.88))] px-4 text-[13px] font-extrabold tracking-[0.08em] text-white shadow-[0_0_18px_rgba(255,92,18,0.12)]">

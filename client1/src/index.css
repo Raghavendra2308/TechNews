@@ -809,6 +809,7 @@ a:focus-visible {
     left: clamp(22px, 5vw, 56px) !important;
     width: min(72%, 620px) !important;
     max-width: calc(100% - 44px) !important;
+    transform: translateY(-50%);
   }
 
   .trending-list {
