@@ -31,6 +31,9 @@ export function DashboardHeader({ now }: { now: Date }) {
       <div className="tv-header-left flex items-center gap-3 max-[680px]:gap-2">
         <div className="tv-company-logo">
           <a className="flex items-center no-underline" href="https://star-knowledge.com/" target="_blank" rel="noreferrer" aria-label="Star Knowledge">
+            <span className="tv-company-name text-[29px] leading-none font-bold tracking-[-1.5px] max-[680px]:text-[21px]" aria-hidden="true">
+              Star<span className="tv-company-name-last text-[#65c63a]">K</span>
+            </span>
             <img className="tv-company-symbol" src="/star-knowledge-symbol.png" alt="" />
           </a>
           <a className="flex items-center no-underline text-[#f6f8fc]" href="/" aria-label="TechFeed home">

@@ -458,11 +458,29 @@ describe("core ingestion utilities", () => {
       title: "Routine software update",
       category: "Gadgets & Cybersecurity",
     };
-    assert.equal(
-      getFallbackImage(article),
-      selectCategoryFallbackImage(article.category, String(article.id)),
-    );
+    const fallbackImage = getFallbackImage(article);
+    assert.equal(getFallbackImage(article), fallbackImage);
+    assert.ok(categoryFallbackImages[article.category].includes(fallbackImage));
     assert.equal(GLOBAL_FALLBACK_IMAGE, "/images/categories/ai-1.webp");
+  });
+
+  it("uses each category fallback once before reshuffling without an immediate repeat", () => {
+    const category = "Blockchain";
+    const fallbackImages = Array.from({ length: 10 }, (_, index) =>
+      getFallbackImage({
+        id: 700_000 + index,
+        title: `Article ${index}`,
+        category,
+      }),
+    );
+
+    assert.equal(new Set(fallbackImages).size, 10);
+    const nextImage = getFallbackImage({
+      id: 700_010,
+      title: "Next article",
+      category,
+    });
+    assert.notEqual(nextImage, fallbackImages.at(-1));
   });
 
   it("provides ten distinct fallback choices for every supported category", () => {

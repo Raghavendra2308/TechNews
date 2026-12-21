@@ -3,6 +3,7 @@ import type { NewsArticle } from "../../news.types";
 import {
   getFallbackImage,
   GLOBAL_FALLBACK_IMAGE,
+  isCategoryFallbackImage,
 } from "./newsImageFallback";
 
 export function NewsImage({ article, eager = false, className = "" }: {
@@ -11,34 +12,72 @@ export function NewsImage({ article, eager = false, className = "" }: {
   className?: string;
 }) {
   const originalUrl = article.image?.trim();
-  const fallbackUrl = getFallbackImage(article);
-  const imageCandidates = [...new Set(
-    [originalUrl, fallbackUrl, GLOBAL_FALLBACK_IMAGE].filter(
-      (url): url is string => Boolean(url),
-    ),
-  )];
-  const [currentUrl, setCurrentUrl] = useState(imageCandidates[0] ?? "");
+  const startsWithCategoryFallback =
+    !originalUrl || isCategoryFallbackImage(originalUrl);
+  const [imageState, setImageState] = useState(() => {
+    const fallbackUrl = startsWithCategoryFallback
+      ? getFallbackImage(article)
+      : null;
+    return {
+      currentUrl: fallbackUrl ?? originalUrl ?? "",
+      fallbackUrl,
+    };
+  });
 
   useEffect(() => {
-    setCurrentUrl(imageCandidates[0] ?? "");
-  }, [article.id, originalUrl, fallbackUrl]);
+    const fallbackUrl = startsWithCategoryFallback
+      ? getFallbackImage(article)
+      : null;
+    setImageState({
+      currentUrl: fallbackUrl ?? originalUrl ?? "",
+      fallbackUrl,
+    });
+  }, [article.id, article.category, originalUrl, startsWithCategoryFallback]);
 
-  if (!currentUrl) {
+  if (!imageState.currentUrl) {
     return <div className={`news-image-fallback ${className}`} aria-hidden="true" />;
   }
 
   return (
     <img
-      key={`${article.id}-${currentUrl}`}
+      key={`${article.id}-${imageState.currentUrl}`}
       className={className}
-      src={currentUrl}
+      src={imageState.currentUrl}
       alt=""
       loading={eager ? "eager" : "lazy"}
       decoding="async"
       referrerPolicy="strict-origin-when-cross-origin"
       onError={() => {
-        const currentIndex = imageCandidates.indexOf(currentUrl);
-        setCurrentUrl(imageCandidates[currentIndex + 1] ?? "");
+        setImageState((state) => {
+          if (state.fallbackUrl && state.currentUrl === state.fallbackUrl) {
+            return {
+              ...state,
+              currentUrl:
+                state.currentUrl === GLOBAL_FALLBACK_IMAGE
+                  ? ""
+                  : GLOBAL_FALLBACK_IMAGE,
+            };
+          }
+
+          if (originalUrl && state.currentUrl === originalUrl) {
+            const fallbackUrl = getFallbackImage(article);
+            return {
+              currentUrl:
+                fallbackUrl === state.currentUrl
+                  ? GLOBAL_FALLBACK_IMAGE
+                  : fallbackUrl,
+              fallbackUrl,
+            };
+          }
+
+          return {
+            ...state,
+            currentUrl:
+              state.currentUrl === GLOBAL_FALLBACK_IMAGE
+                ? ""
+                : GLOBAL_FALLBACK_IMAGE,
+          };
+        });
       }}
     />
   );
