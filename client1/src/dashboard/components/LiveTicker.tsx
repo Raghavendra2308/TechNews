@@ -4,8 +4,8 @@ export function LiveTicker({ articles }: { articles: NewsArticle[] }) {
   if (!articles.length) return null;
 
   return (
-    <footer className="live-ticker" aria-label="Live news ticker">
-      <span className="ticker-label">LIVE</span>
+    <footer className="live-ticker" aria-label="News updates ticker">
+      <span className="ticker-label"><i className="ticker-news-dot" aria-hidden="true" />NEWS UPDATE</span>
       <div className="ticker-window">
         <div className="ticker-track">
           {[0, 1].map((copy) => (

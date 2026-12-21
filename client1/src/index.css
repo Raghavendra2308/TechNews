@@ -182,7 +182,7 @@ a:focus-visible {
 }
 
 .featured-story {
-  animation: featured-content-reveal 500ms ease-out both;
+  animation: featured-content-reveal 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .featured-shade {
@@ -223,10 +223,12 @@ a:focus-visible {
 
 @keyframes featured-content-reveal {
   from {
-    opacity: 0.72;
+    opacity: 0.45;
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -998,7 +1000,7 @@ a:focus-visible {
 /* 50-inch 4K TV: add a little more scale for a distant viewing position. */
 @media (min-width: 3000px) and (min-height: 1600px) {
   .dashboard-root {
-    --ticker-height: clamp(190px, 9.2vh, 210px);
+    --ticker-height: clamp(120px, 6.4vh, 148px);
   }
 
   .tv-header {
@@ -1387,4 +1389,386 @@ a:focus-visible {
     filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.55));
     pointer-events: none;
   }
+}
+
+/* Stable featured story rhythm for large TV screens. */
+@media (min-width: 1101px) {
+  .featured-content {
+    width: min(68vw, 1500px) !important;
+    max-width: 1500px !important;
+    max-height: calc(100% - 220px);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(18px, 1.2vh, 30px);
+  }
+
+  .featured-content > div:first-child {
+    margin-bottom: 0;
+    min-height: clamp(52px, 3.2vw, 82px);
+    gap: clamp(12px, 0.8vw, 24px);
+  }
+
+  .featured-content h1 {
+    width: 100%;
+    max-width: 18ch;
+    min-height: 2.12em;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: clamp(52px, 3.2vw, 112px) !important;
+    line-height: 1.06;
+  }
+
+  .featured-description-row {
+    flex: 0 0 clamp(110px, 11vh, 220px);
+    min-height: clamp(110px, 11vh, 220px);
+  }
+
+  .featured-content .featured-description {
+    width: 100%;
+    max-width: 52ch;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: clamp(28px, 1.45vw, 52px) !important;
+    line-height: 1.35;
+  }
+
+  .featured-content .featured-meta {
+    min-height: clamp(58px, 3.4vw, 92px);
+    margin-top: 0;
+    gap: clamp(12px, 0.85vw, 26px);
+    flex-wrap: nowrap;
+  }
+
+  .featured-controls {
+    margin-left: auto;
+    position: static;
+    gap: clamp(10px, 0.5vw, 16px);
+  }
+
+  .featured-control {
+    width: clamp(56px, 2.6vw, 84px);
+    height: clamp(56px, 2.6vw, 84px);
+    font-size: clamp(30px, 1.4vw, 44px);
+  }
+}
+
+@media (min-width: 3000px) and (min-height: 1600px) {
+  .featured-content {
+    width: min(68vw, 2600px) !important;
+    max-width: 2600px !important;
+  }
+
+  .featured-content h1 {
+    font-size: clamp(112px, 3.5vw, 150px) !important;
+  }
+
+  .featured-description-row {
+    flex-basis: clamp(190px, 11vh, 320px);
+    min-height: clamp(190px, 11vh, 320px);
+  }
+
+  .featured-content .featured-description {
+    font-size: clamp(60px, 1.8vw, 78px) !important;
+  }
+}
+
+/* Keep long headlines clear of the summary on TV screens. */
+@media (min-width: 1101px) {
+  .featured-content {
+    top: clamp(126px, 11vh, 188px) !important;
+    max-height: calc(100% - clamp(170px, 14vh, 280px));
+    gap: clamp(14px, 1vh, 24px);
+  }
+
+  .featured-content h1 {
+    flex: 0 0 auto;
+    min-height: 2.12em;
+  }
+
+  .featured-description-row {
+    flex: 0 0 clamp(104px, 9vh, 180px);
+    min-height: clamp(104px, 9vh, 180px);
+  }
+
+  .featured-content .featured-description {
+    max-width: 42ch;
+  }
+
+  .featured-content .featured-meta {
+    flex: 0 0 auto;
+    margin-top: clamp(8px, 0.6vh, 14px);
+  }
+}
+
+@media (min-width: 3000px) and (min-height: 1600px) {
+  .featured-content h1 {
+    min-height: 2.12em;
+  }
+
+  .featured-description-row {
+    flex-basis: clamp(220px, 12vh, 360px);
+    min-height: clamp(220px, 12vh, 360px);
+  }
+
+  .featured-content .featured-description {
+    max-width: 42ch;
+  }
+}
+@media (min-width: 1101px) {
+  .featured-story > img.featured-brand-watermark {
+    bottom: clamp(4px, 0.5vh, 10px);
+  }
+}
+.tv-company-logo {
+  align-items: center;
+  transform: none;
+}
+
+.tv-project-logo {
+  display: block;
+  width: clamp(300px, 21vw, 480px);
+  max-height: 120px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+@media (max-width: 680px) {
+  .tv-project-logo {
+    width: clamp(160px, 42vw, 220px);
+    max-height: 52px;
+  }
+}
+@media (min-width: 1101px) {
+  .featured-content h1 {
+    -webkit-line-clamp: 3;
+  }
+}
+@media (min-width: 681px) {
+  .tv-project-logo {
+    transform: translateY(10px);
+  }
+}
+
+/* Modern newsroom footer ticker. */
+.live-ticker {
+  border-top: 2px solid rgba(65, 137, 255, 0.55);
+  background: linear-gradient(90deg, #0b111c, #080c13 45%, #0b111c);
+}
+
+.ticker-label {
+  min-width: clamp(150px, 11vw, 280px);
+  padding-inline: clamp(18px, 1.2vw, 42px);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(135deg, #d91636, #a90e2b);
+  font-size: clamp(13px, 0.9vw, 30px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.ticker-copy {
+  gap: clamp(26px, 1.8vw, 64px);
+  padding-inline: clamp(26px, 1.8vw, 64px);
+}
+
+.ticker-copy a {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.ticker-copy a:not(:last-child) {
+  border-right: 0;
+  padding-right: clamp(26px, 1.8vw, 64px);
+  position: relative;
+}
+
+.ticker-copy a:not(:last-child)::after {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #58b8ff;
+  content: "";
+  transform: translate(50%, -50%);
+}
+
+@media (min-width: 3000px) and (min-height: 1600px) {
+  .ticker-label {
+    min-width: 320px;
+  }
+}
+@media (min-width: 1101px) {
+  .featured-story::before {
+    display: none;
+  }
+
+  .featured-story > img.featured-brand-watermark {
+    filter:
+      drop-shadow(0 0 2px rgba(0, 0, 0, 1))
+      drop-shadow(0 0 12px rgba(0, 0, 0, 0.96))
+      drop-shadow(0 4px 20px rgba(0, 0, 0, 0.72));
+  }
+}
+@media (min-width: 1101px) {
+  .featured-control {
+    width: clamp(42px, 1.9vw, 62px);
+    height: clamp(42px, 1.9vw, 62px);
+    font-size: clamp(24px, 1vw, 32px);
+  }
+}
+.latest-news-badge {
+  transform-origin: center;
+  animation: latest-badge-heartbeat 1.8s ease-in-out infinite;
+}
+
+@keyframes latest-badge-heartbeat {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(255, 75, 89, 0);
+  }
+
+  12% {
+    transform: scale(1.08);
+    box-shadow: 0 0 18px rgba(255, 75, 89, 0.42);
+  }
+
+  24% {
+    transform: scale(1);
+    box-shadow: 0 0 2px rgba(255, 75, 89, 0.2);
+  }
+
+  38% {
+    transform: scale(1.05);
+    box-shadow: 0 0 12px rgba(255, 75, 89, 0.3);
+  }
+
+  52% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(255, 75, 89, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .latest-news-badge {
+    animation: none;
+  }
+}
+.ticker-label {
+  display: flex;
+  justify-content: center;
+  gap: clamp(10px, 0.55vw, 18px);
+}
+
+.ticker-news-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: clamp(9px, 0.48vw, 16px);
+  height: clamp(9px, 0.48vw, 16px);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.65);
+  animation: ticker-dot-heartbeat 1.35s ease-in-out infinite;
+}
+
+@keyframes ticker-dot-heartbeat {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  14% { transform: scale(1.35); opacity: 1; }
+  28% { transform: scale(1); opacity: 0.86; }
+  42% { transform: scale(1.2); opacity: 1; }
+  58% { transform: scale(1); opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-news-dot {
+    animation: none;
+  }
+}
+.live-ticker .ticker-copy a {
+  color: #c7ddf2;
+}
+
+.live-ticker .ticker-copy a:hover,
+.live-ticker .ticker-copy a:focus-visible {
+  color: #ffffff;
+}
+.live-ticker .ticker-copy a {
+  font-size: clamp(42px, 2.1vw, 72px);
+}
+@media (min-width: 1101px) {
+  .tv-header time {
+    font-size: clamp(36px, 1.8vw, 64px) !important;
+    font-weight: 700;
+  }
+}
+.live-ticker .ticker-copy a {
+  font-weight: 400;
+}
+@media (min-width: 1101px) {
+  .tv-header time {
+    font-weight: 600;
+    color: #c7ddf2 !important;
+    letter-spacing: 0.01em;
+  }
+}
+
+.live-ticker:hover .ticker-track,
+.live-ticker:focus-within .ticker-track {
+  animation-play-state: paused;
+}
+
+@media (min-width: 1101px) {
+  .featured-content {
+    gap: clamp(16px, 1.1vh, 24px);
+  }
+
+  .featured-description-row .featured-description {
+    margin-top: 0;
+  }
+
+  .featured-content .featured-meta {
+    margin-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .featured-story,
+  .featured-story > .featured-image {
+    animation: none;
+  }
+}
+.featured-progress-track {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 5px;
+  overflow: hidden;
+  background: rgba(207, 223, 242, 0.18);
+}
+
+.featured-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #45b8ff, #65c63a);
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation-name: featured-progress-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes featured-progress-fill {
+  to { transform: scaleX(1); }
 }

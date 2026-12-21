@@ -130,6 +130,27 @@ export function Dashboard() {
     [currentFeaturedArticleId, dashboard.fetchNextFeaturedPage],
   );
 
+  useEffect(() => {
+    const handleRemoteNavigation = (event: KeyboardEvent) => {
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        target.closest('input, textarea, select, [contenteditable="true"]')
+      ) return;
+
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        moveFeatured(-1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        moveFeatured(1);
+      }
+    };
+
+    window.addEventListener("keydown", handleRemoteNavigation);
+    return () => window.removeEventListener("keydown", handleRemoteNavigation);
+  }, [moveFeatured]);
   const tickerArticles =
     dashboard.articles.length > 0
       ? dashboard.articles
@@ -166,6 +187,7 @@ export function Dashboard() {
                   featuredIndex < featuredArticles.length - 1 ||
                   dashboard.hasNextFeaturedPage
                 }
+                showProgress={hasMultipleFeatured && !featuredDescriptionScrollable}
               />
             ) : (
               <div className="featured-empty">No featured story available.</div>
