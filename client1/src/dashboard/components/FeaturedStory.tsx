@@ -1,5 +1,6 @@
 import type { NewsArticle } from "../../news.types";
 import { formatAbsoluteTime, formatRelativeTime } from "../formatters";
+import { LatestBadge } from "./LatestBadge";
 import { NewsImage } from "./NewsImage";
 
 export function FeaturedStory({
@@ -69,9 +70,10 @@ export function FeaturedStory({
               TRENDING
             </span>
           )}
-          <span className="featured-badge inline-flex h-[42px] items-center rounded-full border border-[#26baff]/60 bg-[#08243a]/80 px-4 text-[13px] font-extrabold tracking-[0.04em] text-[#8edcff] shadow-[0_0_18px_rgba(33,165,255,0.12)]">
+          <span className="featured-badge featured-category-badge inline-flex h-[42px] items-center rounded-full border border-white bg-white/70 px-4 text-[13px] font-medium tracking-[0.04em] text-[#111722]">
             {article.category?.trim() || "Technology"}
           </span>
+          <LatestBadge publishedAt={article.publishedAt} />
         </div>
 
         <h1 className="featured-title m-0 max-w-[20ch] font-['Space_Grotesk'] text-[clamp(42px,3.2vw,122px)] leading-[1.02] tracking-[-0.035em] text-white [text-wrap:balance] [overflow-wrap:anywhere] [text-shadow:0_4px_28px_rgba(0,0,0,0.28)]">
@@ -95,7 +97,7 @@ export function FeaturedStory({
           <span className="featured-source-mark grid h-[36px] min-w-[36px] place-items-center rounded-full border border-[#62c9f8]/30 bg-[#1484c4]/20 px-2 font-extrabold uppercase text-[#7bd8ff]">
             {article.source.name.slice(0, 1)}
           </span>
-          <strong className="font-extrabold text-white">
+          <strong className="font-extrabold text-[#8edcff]">
             {article.source.name.trim() || "Unknown source"}
           </strong>
           <span className="h-[24px] w-px bg-white/25" aria-hidden="true" />
@@ -114,10 +116,10 @@ export function FeaturedStory({
       </div>
 
       <div className="featured-controls absolute z-[3] right-[18px] bottom-[18px] flex gap-[8px]">
-        <button type="button" onClick={onPrevious} disabled={!canGoPrevious} className="featured-control grid h-[46px] w-[46px] place-items-center rounded-[10px] border border-white/15 bg-[#080d16]/85 text-[28px] leading-none text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md disabled:opacity-40" aria-label="Previous story">
+        <button type="button" onClick={onPrevious} disabled={!canGoPrevious} className="featured-control grid h-[36px] w-[36px] place-items-center rounded-[8px] border border-white/15 bg-[#080d16]/85 text-[22px] leading-none text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md transition-colors enabled:hover:text-[#65c63a] disabled:opacity-40" aria-label="Previous story">
           ‹
         </button>
-        <button type="button" onClick={onNext} disabled={!canGoNext} className="featured-control grid h-[46px] w-[46px] place-items-center rounded-[10px] border border-white/15 bg-[#080d16]/85 text-[28px] leading-none text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md disabled:opacity-40" aria-label="Next story">
+        <button type="button" onClick={onNext} disabled={!canGoNext} className="featured-control grid h-[36px] w-[36px] place-items-center rounded-[8px] border border-white/15 bg-[#080d16]/85 text-[22px] leading-none text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md transition-colors enabled:hover:text-[#65c63a] disabled:opacity-40" aria-label="Next story">
           ›
         </button>
       </div>

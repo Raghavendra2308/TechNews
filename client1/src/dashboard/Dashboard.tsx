@@ -131,13 +131,6 @@ export function Dashboard() {
   return (
     <main className="dashboard-root">
       <DashboardHeader now={now} />
-      <time className="tv-body-clock" dateTime={now.toISOString()}>
-        {now.toLocaleTimeString("en-IN", {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: true,
-        })}
-      </time>
 
       {dashboard.isPending ? (
         <div className="dashboard-loading" aria-busy="true">
