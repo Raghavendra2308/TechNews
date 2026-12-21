@@ -1115,3 +1115,36 @@ a:focus-visible {
     font-size: clamp(19px, 1.05vw, 30px) !important;
   }
 }
+
+/* Keep desktop and TV layouts stable across viewport sizes.
+   These rules come last so overlapping width/TV/DPR media queries cannot
+   apply competing font sizes or title widths to the featured story. */
+@media (min-width: 1101px) and (max-width: 1919px) {
+  .featured-content {
+    width: min(49vw, 900px) !important;
+  }
+
+  .featured-content h1 {
+    max-width: 18ch;
+    font-size: clamp(52px, 4.2vw, 68px) !important;
+  }
+
+  .featured-content p {
+    max-width: 48ch;
+  }
+}
+
+@media (min-width: 1920px) and (max-width: 2999px) {
+  .featured-content {
+    width: min(48vw, 1120px) !important;
+  }
+
+  .featured-content h1 {
+    max-width: 18ch;
+    font-size: clamp(72px, 4.5vw, 86px) !important;
+  }
+
+  .featured-content p {
+    max-width: 48ch;
+  }
+}
