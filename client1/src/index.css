@@ -1183,3 +1183,17 @@ a:focus-visible {
     padding-right: clamp(12px, 0.8vw, 32px) !important;
   }
 }
+
+@media (min-width: 1920px) and (max-width: 2999px) {
+  .tv-header time {
+    font-size: clamp(32px, 1.35vw, 44px) !important;
+    line-height: 1.1;
+  }
+}
+
+@media (min-width: 3000px) {
+  .tv-header time {
+    font-size: clamp(56px, 1.6vw, 72px) !important;
+    line-height: 1.1;
+  }
+}
