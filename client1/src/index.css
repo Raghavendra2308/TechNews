@@ -1121,8 +1121,10 @@ a:focus-visible {
    apply competing font sizes or title widths to the featured story. */
 @media (min-width: 1101px) and (max-width: 1919px) {
   .featured-content {
-    top: 47% !important;
+    top: clamp(132px, 19vh, 210px) !important;
     width: min(49vw, 900px) !important;
+    transform: none !important;
+    translate: none !important;
   }
 
   .featured-content h1 {
