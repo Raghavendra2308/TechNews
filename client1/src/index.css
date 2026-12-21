@@ -429,6 +429,11 @@ a:focus-visible {
   white-space: nowrap;
 }
 
+.latest-card .latest-card-category,
+.latest-card .latest-news-badge {
+  border: 0;
+}
+
 .featured-content .latest-news-badge {
   height: 42px;
   padding-inline: 16px;
