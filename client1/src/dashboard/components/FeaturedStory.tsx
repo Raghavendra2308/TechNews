@@ -1,13 +1,17 @@
+import { useEffect, useRef } from "react";
 import type { NewsArticle } from "../../news.types";
 import { formatAbsoluteTime, formatRelativeTime } from "../formatters";
 import { LatestBadge } from "./LatestBadge";
 import { NewsImage } from "./NewsImage";
+
+export const FEATURE_ROTATION_INTERVAL_MS = 15_000;
 
 export function FeaturedStory({
   article,
   isTrending = false,
   onPrevious,
   onNext,
+  onDescriptionScrollChange,
   canGoPrevious = true,
   canGoNext = true,
 }: {
@@ -15,9 +19,13 @@ export function FeaturedStory({
   isTrending?: boolean;
   onPrevious: () => void;
   onNext: () => void;
+  onDescriptionScrollChange: (scrollable: boolean) => void;
   canGoPrevious?: boolean;
   canGoNext?: boolean;
 }) {
+  const descriptionRef = useRef<HTMLParagraphElement>(null);
+  const onNextRef = useRef(onNext);
+  onNextRef.current = onNext;
   const description = article.description?.trim();
   const usableDescription = description
     ? description
@@ -44,6 +52,89 @@ export function FeaturedStory({
         article.title.slice(titleSeparatorIndex + 1).trim(),
       ]
     : [article.title];
+
+  useEffect(() => {
+    const descriptionElement = descriptionRef.current;
+    if (!descriptionElement) {
+      onDescriptionScrollChange(false);
+      return;
+    }
+
+    const tvLayout = window.matchMedia("(min-width: 1101px)");
+    const displayedAt = performance.now();
+    let animationFrame = 0;
+    let startedAt = 0;
+    let pauseUntil = 0;
+    let reachedEndAt = 0;
+    const advanceAfterScroll = () => {
+      onDescriptionScrollChange(false);
+      onNextRef.current();
+    };
+    const descriptionStyle = getComputedStyle(descriptionElement);
+    const fontSize = Number.parseFloat(descriptionStyle.fontSize);
+    const lineHeight = Number.parseFloat(descriptionStyle.lineHeight);
+    const pixelsPerSecond =
+      (Number.isFinite(lineHeight) ? lineHeight : fontSize * 1.45) / 5;
+
+    const animate = (time: number) => {
+      if (time < pauseUntil) {
+        animationFrame = requestAnimationFrame(animate);
+        return;
+      }
+
+      const maxScroll = descriptionElement.scrollHeight - descriptionElement.clientHeight;
+      if (maxScroll <= 1) return;
+
+      if (reachedEndAt) {
+        if (
+          time - reachedEndAt >= 2_500 &&
+          time - displayedAt >= FEATURE_ROTATION_INTERVAL_MS
+        ) {
+          advanceAfterScroll();
+          return;
+        }
+      } else {
+        if (!startedAt) startedAt = time;
+        descriptionElement.scrollTop = Math.min(
+          ((time - startedAt) / 1_000) * pixelsPerSecond,
+          maxScroll,
+        );
+        if (descriptionElement.scrollTop >= maxScroll - 1) {
+          reachedEndAt = time;
+        }
+      }
+
+      animationFrame = requestAnimationFrame(animate);
+    };
+
+    const startScrolling = () => {
+      cancelAnimationFrame(animationFrame);
+      descriptionElement.scrollTop = 0;
+      startedAt = 0;
+      reachedEndAt = 0;
+      const isScrollable = tvLayout.matches &&
+        descriptionElement.scrollHeight > descriptionElement.clientHeight + 1;
+      onDescriptionScrollChange(isScrollable);
+      if (isScrollable) {
+        pauseUntil = performance.now() + 5_000;
+        animationFrame = requestAnimationFrame(animate);
+      }
+    };
+
+    const resizeObserver = new ResizeObserver(startScrolling);
+    resizeObserver.observe(descriptionElement);
+    startScrolling();
+    window.addEventListener("resize", startScrolling);
+    tvLayout.addEventListener("change", startScrolling);
+
+    return () => {
+      cancelAnimationFrame(animationFrame);
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", startScrolling);
+      tvLayout.removeEventListener("change", startScrolling);
+      onDescriptionScrollChange(false);
+    };
+  }, [article.id, onDescriptionScrollChange, usableDescription]);
 
   return (
     <article
@@ -87,11 +178,17 @@ export function FeaturedStory({
           )}
         </h1>
 
-        {usableDescription && (
-          <p className="featured-description mt-[clamp(10px,1.5vh,28px)] mb-0 max-h-[28vh] max-w-[62ch] overflow-y-auto whitespace-pre-wrap break-words pr-2 text-[clamp(16px,1.15vw,40px)] leading-[1.38] text-[#d1dbea] [text-shadow:0_2px_16px_rgba(0,0,0,0.32)]">
-            {usableDescription}
-          </p>
-        )}
+        <div className="featured-description-row">
+          {usableDescription && (
+            <p
+              ref={descriptionRef}
+              tabIndex={0}
+              className="featured-description mt-[clamp(10px,1.5vh,28px)] mb-0 max-w-[62ch] whitespace-pre-wrap break-words pr-2 text-[clamp(16px,1.15vw,24px)] leading-[1.45] text-[#c7e9b8] [text-shadow:0_2px_16px_rgba(0,0,0,0.32)]"
+            >
+              {usableDescription}
+            </p>
+          )}
+        </div>
 
         <div className="featured-meta mt-[clamp(14px,2vh,22px)] flex items-center gap-[14px] text-[clamp(13px,1.05vw,17px)] text-[#dbe7f5]">
           <span className="featured-source-mark grid h-[36px] min-w-[36px] place-items-center rounded-full border border-[#62c9f8]/30 bg-[#1484c4]/20 px-2 font-extrabold uppercase text-[#7bd8ff]">
@@ -112,17 +209,22 @@ export function FeaturedStory({
             </svg>
             {formatRelativeTime(article.publishedAt)}
           </time>
+          <div className="featured-controls inline-flex items-center gap-[8px]">
+            <button type="button" onClick={onPrevious} disabled={!canGoPrevious} className="featured-control grid h-[36px] w-[36px] place-items-center rounded-[8px] border border-white/15 bg-[#080d16]/85 text-[22px] leading-none text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md transition-colors enabled:hover:text-[#65c63a] disabled:opacity-40" aria-label="Previous story">
+              ‹
+            </button>
+            <button type="button" onClick={onNext} disabled={!canGoNext} className="featured-control grid h-[36px] w-[36px] place-items-center rounded-[8px] border border-white/15 bg-[#080d16]/85 text-[22px] leading-none text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md transition-colors enabled:hover:text-[#65c63a] disabled:opacity-40" aria-label="Next story">
+              ›
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="featured-controls absolute z-[3] right-[18px] bottom-[18px] flex gap-[8px]">
-        <button type="button" onClick={onPrevious} disabled={!canGoPrevious} className="featured-control grid h-[36px] w-[36px] place-items-center rounded-[8px] border border-white/15 bg-[#080d16]/85 text-[22px] leading-none text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md transition-colors enabled:hover:text-[#65c63a] disabled:opacity-40" aria-label="Previous story">
-          ‹
-        </button>
-        <button type="button" onClick={onNext} disabled={!canGoNext} className="featured-control grid h-[36px] w-[36px] place-items-center rounded-[8px] border border-white/15 bg-[#080d16]/85 text-[22px] leading-none text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md transition-colors enabled:hover:text-[#65c63a] disabled:opacity-40" aria-label="Next story">
-          ›
-        </button>
-      </div>
+      <img
+        className="featured-brand-watermark"
+        src="/star-knowledge-footer.webp"
+        alt="Star Knowledge"
+      />
 
     </article>
   );

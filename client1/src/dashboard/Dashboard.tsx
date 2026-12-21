@@ -2,16 +2,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNewsDashboard } from "../useNewsDashboard";
 import type { NewsArticle } from "../news.types";
 import { DashboardHeader } from "./components/DashboardHeader";
-import { FeaturedStory } from "./components/FeaturedStory";
+import {
+  FEATURE_ROTATION_INTERVAL_MS,
+  FeaturedStory,
+} from "./components/FeaturedStory";
 import { LiveTicker } from "./components/LiveTicker";
-
-const FEATURE_ROTATION_INTERVAL_MS = 15_000;
 
 export function Dashboard() {
   const [now, setNow] = useState(() => new Date());
   const [currentFeaturedArticleId, setCurrentFeaturedArticleId] = useState<
     number | null
   >(null);
+  const [featuredDescriptionScrollable, setFeaturedDescriptionScrollable] =
+    useState(false);
   const dashboard = useNewsDashboard({});
   const featuredArticles = dashboard.featuredArticles;
   const featuredArticlesRef = useRef<NewsArticle[]>(featuredArticles);
@@ -75,13 +78,17 @@ export function Dashboard() {
   }, [currentFeaturedArticleId]);
 
   useEffect(() => {
-    if (!hasMultipleFeatured) return;
+    if (!hasMultipleFeatured || featuredDescriptionScrollable) return;
     const timer = window.setInterval(
       advanceToNextArticle,
       FEATURE_ROTATION_INTERVAL_MS,
     );
     return () => window.clearInterval(timer);
-  }, [advanceToNextArticle, hasMultipleFeatured]);
+  }, [
+    advanceToNextArticle,
+    featuredDescriptionScrollable,
+    hasMultipleFeatured,
+  ]);
 
   const currentIndex = featuredArticles.findIndex(
     (article) => article.id === currentFeaturedArticleId,
@@ -153,6 +160,7 @@ export function Dashboard() {
                 isTrending={trendingIds.has(featuredArticle.id)}
                 onPrevious={() => moveFeatured(-1)}
                 onNext={() => moveFeatured(1)}
+                onDescriptionScrollChange={setFeaturedDescriptionScrollable}
                 canGoPrevious={featuredArticles.length > 0}
                 canGoNext={
                   featuredIndex < featuredArticles.length - 1 ||

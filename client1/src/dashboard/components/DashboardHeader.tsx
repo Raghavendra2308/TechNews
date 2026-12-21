@@ -28,23 +28,22 @@ export function DashboardHeader({ now }: { now: Date }) {
 
   return (
     <header className="tv-header absolute inset-x-0 top-0 z-40 h-[80px] px-[clamp(40px,4vw,150px)] flex min-w-0 items-center justify-between border-0 bg-transparent max-[680px]:h-[64px] max-[680px]:px-[14px]">
-      <div className="tv-header-left flex items-center gap-3 max-[680px]:gap-2">
-        <div className="tv-company-logo">
-          <a className="flex items-center no-underline" href="https://star-knowledge.com/" target="_blank" rel="noreferrer" aria-label="Star Knowledge">
-            <span className="tv-company-name text-[29px] leading-none font-bold tracking-[-1.5px] max-[680px]:text-[21px]" aria-hidden="true">
-              Star<span className="tv-company-name-last text-[#65c63a]">K</span>
-            </span>
-            <img className="tv-company-symbol" src="/star-knowledge-symbol.png" alt="" />
-          </a>
-          <a className="flex items-center no-underline text-[#f6f8fc]" href="/" aria-label="TechFeed home">
-            <span className="flex flex-col leading-none">
-              <strong className="text-[29px] leading-none font-bold tracking-[-1.5px] max-[680px]:text-[21px]">
-                Tech<span className="text-[#65c63a]">Feed</span>
-              </strong>
-            </span>
-          </a>
-        </div>
-      </div>
+     <div className="tv-header-left flex items-center gap-3 max-[680px]:gap-2">
+  <div className="tv-company-logo flex items-center">
+    <a className="flex items-center no-underline" href="https://star-knowledge.com/" target="_blank" rel="noreferrer" aria-label="Star Knowledge">
+      <span className="tv-company-name text-[29px] leading-none font-bold tracking-[-1.5px] max-[680px]:text-[21px]" aria-hidden="true">
+        Star<span className="tv-company-name-last text-[#65c63a]">K</span>
+      </span>
+    </a>
+
+    <a className="flex items-center no-underline text-[#f6f8fc]" href="/" aria-label="TechFeed home">
+      <strong className="text-[29px] leading-none font-bold tracking-[-1.5px] max-[680px]:text-[21px]">
+        Tech<span className="text-[#65c63a]">Feed</span>
+      </strong>
+    </a>
+  </div>
+</div>
+
 
       <div className="tv-header-controls flex items-center gap-4 max-[680px]:gap-2">
         <span className="tv-header-live flex h-[34px] items-center gap-[7px] rounded-full border border-[#ff4057] px-3 text-[12px] font-extrabold tracking-[0.08em] text-[#ff6678] max-[680px]:h-[30px]">

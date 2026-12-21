@@ -12,7 +12,8 @@ Asia/Kolkata timezone, sorted newest first and paginated. `featured` remains the
 top recent article or `null` for compatibility; `featuredArticles` contains up
 to ten ranked candidates from the previous seven days. A story appears in
 Latest on its Asia/Kolkata publication day and becomes eligible for Featured
-from the next day. The dashboard rotates Featured stories every 10 seconds.
+from the next day. Featured stories rotate after at least 15 seconds; long,
+scrollable descriptions stay visible until their auto-scroll completes.
 `trending` contains grouped stories covered by at least two distinct publishers,
 ranked by recency and source coverage. Same-day stories may appear in both
 Latest and Trending. Query parameters include `page`, `limit` (up to

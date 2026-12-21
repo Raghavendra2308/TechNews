@@ -43,7 +43,7 @@ a:focus-visible {
 }
 
 .dashboard-root {
-  --ticker-height: clamp(48px, 3vh, 76px);
+  --ticker-height: clamp(72px, 4.5vh, 96px);
   --page-bg: #080b12;
   --panel-bg: #111722;
   --panel-line: #263244;
@@ -54,7 +54,7 @@ a:focus-visible {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   position: relative;
-  gap: 0;
+  gap: 20px;
   overflow: hidden;
   padding: 0 0 var(--ticker-height);
   color: var(--text);
@@ -261,7 +261,7 @@ a:focus-visible {
 .tv-company-logo {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: 0;
   flex-shrink: 0;
   padding-bottom: 6px;
   transform: translateY(-12px);
@@ -272,8 +272,7 @@ a:focus-visible {
 }
 
 .tv-company-logo > a[aria-label="TechFeed home"] {
-  margin-left: -2em;
-  transform: translateY(-4px);
+  transform: translateY(0);
 }
 
 .tv-company-name {
@@ -284,7 +283,6 @@ a:focus-visible {
 .tv-company-name-last {
   position: relative;
   z-index: 1;
-  margin-right: clamp(-10px, -0.3vw, -4px);
 }
 
 .tv-company-symbol {
@@ -299,7 +297,7 @@ a:focus-visible {
 
 @media (min-width: 1920px) {
   .dashboard-root {
-    --ticker-height: clamp(80px, 4.2vh, 100px);
+    --ticker-height: clamp(112px, 5.5vh, 136px);
   }
 
   .featured-content {
@@ -1000,7 +998,7 @@ a:focus-visible {
 /* 50-inch 4K TV: add a little more scale for a distant viewing position. */
 @media (min-width: 3000px) and (min-height: 1600px) {
   .dashboard-root {
-    --ticker-height: clamp(92px, 4.5vh, 104px);
+    --ticker-height: clamp(190px, 9.2vh, 210px);
   }
 
   .tv-header {
@@ -1157,6 +1155,11 @@ a:focus-visible {
   .featured-content p {
     max-width: 48ch;
   }
+
+  .featured-content .featured-description {
+    width: 65vw;
+    max-width: 65vw;
+  }
 }
 
 @media (min-width: 1920px) and (max-width: 2999px) {
@@ -1198,6 +1201,85 @@ a:focus-visible {
   }
 }
 
+@media (min-width: 1101px) {
+  .featured-content .featured-description {
+    display: block;
+    -webkit-line-clamp: unset;
+    max-height: clamp(160px, 24vh, 420px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+  }
+
+  .featured-description::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (min-width: 1920px) {
+  .featured-story > .featured-image {
+    top: clamp(80px, 5vw, 200px);
+    left: 75%;
+    width: 25%;
+    height: calc(100% - clamp(80px, 5vw, 200px));
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+
+  .featured-shade {
+    background: linear-gradient(
+      90deg,
+      #030812 0%,
+      #030812 74%,
+      rgba(3, 8, 18, 0.45) 75%,
+      transparent 78%
+    );
+  }
+
+  .featured-content {
+    top: calc(50% + clamp(40px, 2.5vw, 96px)) !important;
+    left: clamp(40px, 4vw, 150px) !important;
+    width: calc(75% - clamp(40px, 4vw, 150px) - clamp(24px, 2vw, 72px)) !important;
+    max-width: none !important;
+    max-height: calc(100% - clamp(80px, 5vw, 200px) - clamp(32px, 3vw, 96px));
+    display: flex;
+    flex-direction: column;
+    transform: translateY(-50%) !important;
+    translate: none !important;
+  }
+
+  .featured-content > div:first-child,
+  .featured-content h1,
+  .featured-meta {
+    flex: 0 0 auto;
+  }
+
+  .featured-content .featured-description {
+    max-width: none;
+    max-height: clamp(240px, 30vh, 680px);
+    overflow-y: auto;
+    padding-right: clamp(8px, 0.5vw, 20px);
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+  }
+
+  .featured-description::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (min-width: 1920px) and (prefers-reduced-motion: reduce) {
+  .featured-content .featured-description {
+    display: block;
+    -webkit-line-clamp: unset;
+    max-height: clamp(240px, 30vh, 680px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
 @media (min-width: 1920px) and (max-width: 2999px) {
   .tv-header time {
     font-size: clamp(32px, 1.35vw, 44px) !important;
@@ -1209,5 +1291,100 @@ a:focus-visible {
   .tv-header time {
     font-size: clamp(56px, 1.6vw, 72px) !important;
     line-height: 1.1;
+  }
+}
+
+.featured-description-row {
+  display: contents;
+}
+
+@media (min-width: 1101px) {
+  .featured-description-row {
+    display: block;
+    width: 100%;
+  }
+
+  .featured-description-row .featured-description {
+    display: block;
+  }
+
+  .featured-controls {
+    display: flex;
+    position: static;
+    flex: 0 0 auto;
+  }
+
+  .featured-story::after {
+    position: absolute;
+    z-index: 2;
+    top: 22%;
+    bottom: 8%;
+    left: 75%;
+    width: 1px;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      rgba(148, 205, 235, 0.48) 12%,
+      rgba(148, 205, 235, 0.48) 88%,
+      transparent
+    );
+    box-shadow: 0 0 12px rgba(148, 205, 235, 0.12);
+    content: "";
+    pointer-events: none;
+  }
+}
+
+@media (min-width: 1101px) and (max-width: 1919px) {
+  .featured-description-row .featured-description {
+    width: 65vw;
+    max-width: 65vw;
+  }
+}
+
+@media (min-width: 1101px) {
+  .featured-content {
+    top: clamp(100px, 10vh, 210px) !important;
+    transform: none !important;
+    translate: none !important;
+  }
+}
+
+@media (min-width: 1101px) and (max-width: 2999px) {
+  .live-ticker .ticker-copy a {
+    font-size: clamp(30px, 1.65vw, 56px);
+  }
+
+  .featured-content .featured-description {
+    font-size: clamp(30px, 1.65vw, 56px) !important;
+    font-weight: 500;
+    color: #c7e9b8;
+  }
+}
+
+@media (min-width: 3000px) and (min-height: 1600px) {
+  .live-ticker .ticker-copy a {
+    font-size: clamp(80px, 2.1vw, 90px);
+  }
+
+  .featured-content .featured-description {
+    font-size: clamp(80px, 2.1vw, 90px) !important;
+    font-weight: 500;
+    color: #c7e9b8;
+  }
+}
+
+@media (min-width: 1101px) {
+  .featured-story > img.featured-brand-watermark {
+    position: absolute;
+    z-index: 3;
+    inset: auto;
+    right: clamp(20px, 3vw, 96px);
+    bottom: clamp(16px, 2vh, 40px);
+    width: clamp(280px, 12vw, 460px);
+    height: auto;
+    object-fit: contain;
+    opacity: 0.92;
+    filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.55));
+    pointer-events: none;
   }
 }
