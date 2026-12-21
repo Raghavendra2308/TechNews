@@ -452,14 +452,17 @@ describe("core ingestion utilities", () => {
     assert.equal(selectRssImage({ url: "not-a-url" }), null);
   });
 
-  it("uses a neutral frontend fallback instead of a category placeholder", () => {
+  it("uses a stable category image when an article has no image", () => {
     const article = {
       id: 17,
       title: "Routine software update",
       category: "Gadgets & Cybersecurity",
     };
-    assert.equal(getFallbackImage(article), "");
-    assert.equal(GLOBAL_FALLBACK_IMAGE, "");
+    assert.equal(
+      getFallbackImage(article),
+      selectCategoryFallbackImage(article.category, String(article.id)),
+    );
+    assert.equal(GLOBAL_FALLBACK_IMAGE, "/images/categories/ai-1.webp");
   });
 
   it("provides ten distinct fallback choices for every supported category", () => {
