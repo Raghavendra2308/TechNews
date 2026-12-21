@@ -1139,15 +1139,26 @@ a:focus-visible {
 
 @media (min-width: 1920px) and (max-width: 2999px) {
   .featured-content {
+    top: clamp(132px, 15vh, 180px) !important;
     width: min(48vw, 1120px) !important;
+    transform: none !important;
+    translate: none !important;
   }
 
   .featured-content h1 {
     max-width: 18ch;
-    font-size: clamp(72px, 4.5vw, 86px) !important;
+    font-size: clamp(72px, 4.2vw, 84px) !important;
   }
 
   .featured-content p {
     max-width: 48ch;
+  }
+}
+
+@media (min-width: 3000px) {
+  .featured-content {
+    top: clamp(180px, 12vh, 220px) !important;
+    transform: none !important;
+    translate: none !important;
   }
 }
