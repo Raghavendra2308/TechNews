@@ -430,7 +430,9 @@ a:focus-visible {
 }
 
 .latest-card .latest-card-category,
-.latest-card .latest-news-badge {
+.latest-card .latest-news-badge,
+.featured-content .featured-category-badge,
+.featured-content .latest-news-badge {
   border: 0;
 }
 
