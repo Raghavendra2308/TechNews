@@ -1173,6 +1173,6 @@ a:focus-visible {
 
 @media (min-width: 681px) {
   html:fullscreen .tv-header {
-    padding-right: clamp(24px, 1.5vw, 56px) !important;
+    padding-right: clamp(12px, 0.8vw, 32px) !important;
   }
 }
