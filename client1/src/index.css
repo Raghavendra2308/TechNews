@@ -1170,3 +1170,9 @@ a:focus-visible {
     transform: translateY(-50%) !important;
   }
 }
+
+@media (min-width: 681px) {
+  html:fullscreen .tv-header {
+    padding-right: clamp(24px, 1.5vw, 56px) !important;
+  }
+}
