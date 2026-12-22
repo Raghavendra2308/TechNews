@@ -268,20 +268,38 @@ step "Publishing the web app to $WEB_DIR"
 rsync -a --delete "$CLIENT_DIR/dist/" "$WEB_DIR/"
 ok "web files copied"
 
-# ------------------------------------------------------------------ nginx site (first time only; later deploys never touch nginx)
-if [ "$FIRST" -eq 1 ]; then
-  step "Adding the nginx site '$SITE_NAME' on port $HTTP_PORT"
-  sudo mkdir -p /etc/nginx/snippets
-  # Security headers, in their own file (PayMe's snippet is not used or changed). img-src allows any http(s) address because
-  # news pictures come from other sites.
-  sudo tee "$HEADERS_SNIPPET" >/dev/null <<'EOF'
+# ------------------------------------------------------------------ nginx security headers (managed on every deploy)
+step "Updating TechNews nginx security headers"
+sudo mkdir -p /etc/nginx/snippets
+HEADERS_TMP=$(mktemp)
+cat > "$HEADERS_TMP" <<'EOF'
 # TechNews security headers (managed by TechNews deploy.sh)
-add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' https://nominatim.openstreetmap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
 add_header X-Content-Type-Options "nosniff" always;
 add_header X-Frame-Options "DENY" always;
-add_header Referrer-Policy "no-referrer" always;
-add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=(self)" always;
 EOF
+if ! sudo cmp -s "$HEADERS_TMP" "$HEADERS_SNIPPET"; then
+  sudo install -m 644 "$HEADERS_TMP" "$HEADERS_SNIPPET"
+  if [ "$FIRST" -eq 0 ]; then
+    if sudo nginx -t >/dev/null 2>&1; then
+      sudo systemctl reload nginx
+      ok "nginx reloaded with the updated TechNews browser permissions"
+    else
+      rm -f "$HEADERS_TMP"
+      sudo nginx -t || true
+      die "nginx rejected the updated TechNews security headers. The running nginx configuration was not reloaded."
+    fi
+  fi
+else
+  ok "nginx security headers are already up to date"
+fi
+rm -f "$HEADERS_TMP"
+
+# ------------------------------------------------------------------ nginx site (first time only; later deploys never touch the site config)
+if [ "$FIRST" -eq 1 ]; then
+  step "Adding the nginx site '$SITE_NAME' on port $HTTP_PORT"
   TEMPLATE=$(mktemp)
   cat > "$TEMPLATE" <<'EOF'
 # TechNews: nginx serves the built web app and forwards /api/* to the API on 127.0.0.1. Unlike PayMe's site, the /api prefix is KEPT,
@@ -294,10 +312,10 @@ server {
     root __WEB_DIR__;
     index index.html;
     server_tokens off;
-    client_max_body_size 1m;
+    client_max_body_size 32m;
 
     # Live updates (server-sent events): never buffer, keep the connection open.
-    location = /api/news/events {
+    location ~ ^/api/(news/events|events/stream)$ {
         proxy_pass http://127.0.0.1:__API_PORT__;
         proxy_http_version 1.1;
         proxy_set_header Connection "";

@@ -14,6 +14,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum Role {
+  ADMIN
+  USER
+}
+
+enum OfficeEventStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum EventAssetKind {
+  IMAGE
+}
+
 model NewsSource {
   id         Int      @id @default(autoincrement())
   name       String   @unique
@@ -42,4 +56,58 @@ model News {
   source      NewsSource @relation(fields: [sourceId], references: [id])
 
   @@index([publishedAt(sort: Desc), id(sort: Desc)])
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(USER)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+  sessions     AuthSession[]
+  createdEvents OfficeEvent[] @relation("OfficeEventCreator")
+}
+
+model AuthSession {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  userId    Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model OfficeEvent {
+  id                 Int               @id @default(autoincrement())
+  title              String
+  description        String
+  eventDate          DateTime          @db.Timestamptz(3)
+  status             OfficeEventStatus @default(DRAFT)
+  publishedAt        DateTime?         @db.Timestamptz(3)
+  importFingerprint  String?           @unique
+  createdById        Int
+  createdAt          DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @db.Timestamptz(3)
+  createdBy          User              @relation("OfficeEventCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  assets             EventAsset[]
+
+  @@index([status, eventDate])
+  @@index([createdById])
+}
+
+model EventAsset {
+  id           Int           @id @default(autoincrement())
+  eventId      Int
+  kind         EventAssetKind @default(IMAGE)
+  storageKey   String        @unique
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  event        OfficeEvent   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
 }

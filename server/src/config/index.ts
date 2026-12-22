@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import path from "node:path";
 import { z } from "zod";
 
 dotenv.config();
@@ -16,6 +17,8 @@ const envSchema = z.object({
     .default(5),
   INGESTION_SECRET: z.string().trim().min(16).optional(),
   NEWS_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(3),
+  CORS_ORIGINS: z.string().default("http://localhost:5173"),
+  EVENT_UPLOAD_DIR: z.string().trim().min(1).optional(),
 });
 
 const result = envSchema.safeParse(process.env);
@@ -33,4 +36,11 @@ export const env = {
   ingestionIntervalMinutes: result.data.INGESTION_INTERVAL_MINUTES,
   ingestionSecret: result.data.INGESTION_SECRET,
   newsRetentionDays: result.data.NEWS_RETENTION_DAYS,
+  corsOrigins: result.data.CORS_ORIGINS.split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+  eventImagesDir: path.resolve(
+    result.data.EVENT_UPLOAD_DIR ??
+      path.join(process.cwd(), "public", "images", "events"),
+  ),
 };

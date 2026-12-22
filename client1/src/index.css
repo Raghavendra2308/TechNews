@@ -1833,3 +1833,435 @@ a:focus-visible {
     flex: 0 0 auto;
   }
 }
+
+.tv-header-location-wrap {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.tv-header .tv-header-location {
+  display: flex;
+  max-width: clamp(110px, 18vw, 420px);
+  min-width: 0;
+  align-items: center;
+  gap: clamp(5px, 0.3vw, 10px);
+  width: auto !important;
+  height: auto !important;
+  font-size: inherit !important;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  color: #d5e8fb;
+  background: transparent !important;
+  cursor: pointer;
+}
+
+.tv-header .tv-header-location:disabled {
+  cursor: wait;
+}
+
+.tv-header-location svg {
+  width: clamp(16px, 0.8vw, 28px);
+  height: clamp(16px, 0.8vw, 28px);
+  flex: 0 0 auto;
+  color: #7bd8ff;
+}
+
+.tv-header-location span {
+  overflow: hidden;
+  color: inherit;
+  font-size: clamp(14px, 0.72vw, 26px);
+  font-weight: 700;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-header-location-attribution {
+  color: #9eafc3;
+  font-size: clamp(9px, 0.28vw, 11px);
+  line-height: 1;
+  text-decoration: none;
+}
+
+.tv-header-location-attribution:hover {
+  color: #d5e8fb;
+  text-decoration: underline;
+}
+
+@media (min-width: 3000px) and (min-height: 1600px) {
+  .tv-header-location span {
+    font-size: clamp(24px, 0.8vw, 30px);
+  }
+
+  .tv-header-location svg {
+    width: clamp(22px, 0.75vw, 30px);
+    height: clamp(22px, 0.75vw, 30px);
+  }
+
+  .tv-header-location-attribution {
+    font-size: clamp(10px, 0.3vw, 14px);
+  }
+}
+
+@media (max-width: 680px) {
+  .tv-header-location {
+    max-width: 24vw;
+    gap: 4px;
+  }
+
+  .tv-header-location span {
+    font-size: 11px;
+  }
+
+  .tv-header-location svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .tv-header-location-attribution {
+    display: none;
+  }
+}
+
+
+.dashboard-root {
+  background: #060d17 !important;
+}
+
+/* Single-screen 60/40 TV newsroom split when office events are active. */
+.dashboard-content {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+}
+
+.dashboard-content.has-office-events {
+  grid-template-columns: minmax(0, 60%) minmax(0, 40%);
+  grid-template-rows: minmax(0, 1fr);
+  background: #060d17 !important;
+}
+
+.dashboard-content.has-office-events .featured-story::after,
+.dashboard-content.has-office-events .featured-story > img.featured-brand-watermark {
+  display: none;
+}
+
+/* Keep the left news styling untouched; only prevent overflow past the 60% seam. */
+@media (min-width: 1101px) {
+  .dashboard-content.has-office-events .featured-content {
+    max-width: calc(100% - clamp(48px, 4.5vw, 172px) - clamp(20px, 2vw, 48px)) !important;
+  }
+
+  .dashboard-content.has-office-events .featured-description-row .featured-description {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+.office-event-panel {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* Soft left-edge feather so the 60% news image boundary blends smoothly */
+.office-event-panel::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 36px;
+  content: "";
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(90deg, #060d17 0%, rgba(6, 13, 23, 0) 100%);
+}
+
+.office-event-panel-inner {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 1.6vh, 22px);
+  padding: clamp(86px, 10vh, 136px) clamp(28px, 3vw, 60px) clamp(14px, 1.8vh, 26px);
+  background: transparent;
+}
+
+.office-event-panel-heading {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.office-event-panel-title {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 0.55vw, 14px);
+}
+
+.office-event-panel-title h2 {
+  margin: 0;
+  color: #7bd8ff;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: clamp(13px, 0.95vw, 28px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.office-event-live-dot {
+  width: clamp(8px, 0.55vw, 14px);
+  height: clamp(8px, 0.55vw, 14px);
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #49d69a;
+  box-shadow: 0 0 12px rgba(73, 214, 154, 0.85);
+}
+
+.office-event-counter {
+  padding: 0;
+  border: 0;
+  color: rgba(203, 230, 255, 0.72);
+  background: transparent;
+  font-size: clamp(12px, 0.72vw, 20px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+
+.office-event-spotlight {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.4vh, 20px);
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: office-event-reveal 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes office-event-reveal {
+  from {
+    opacity: 0.35;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.office-event-media {
+  position: relative;
+  flex: 1 1 0;
+  min-height: clamp(140px, 22vh, 320px);
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+}
+
+.office-event-media::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 13, 23, 0) 45%,
+    rgba(6, 13, 23, 0.55) 78%,
+    rgba(6, 13, 23, 0.96) 100%
+  );
+}
+
+.office-event-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.office-event-media-fallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: rgba(123, 216, 255, 0.72);
+  background: transparent;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: clamp(18px, 1.3vw, 34px);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.office-event-copy {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(8px, 1vh, 14px);
+  min-width: 0;
+  margin-top: clamp(-38px, -3.8vh, -18px);
+  position: relative;
+  z-index: 2;
+}
+
+.office-event-copy h3 {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #f4f8ff;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: clamp(22px, 1.7vw, 56px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-shadow: 0 4px 22px rgba(0, 0, 0, 0.65);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.office-event-schedule {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(7px, 0.5vw, 14px);
+  padding: 0;
+  border: 0;
+  color: #7ee79d;
+  background: transparent;
+  font-size: clamp(13px, 0.92vw, 28px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+.office-event-schedule svg {
+  width: clamp(15px, 0.95vw, 28px);
+  height: clamp(15px, 0.95vw, 28px);
+  flex: 0 0 auto;
+}
+
+.office-event-copy p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: rgba(214, 228, 244, 0.88);
+  font-size: clamp(14px, 0.96vw, 32px);
+  line-height: 1.44;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.office-event-panel-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: clamp(28px, 3vh, 46px);
+}
+
+.office-event-dots {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 0.45vw, 12px);
+}
+
+.office-event-dots button {
+  width: clamp(9px, 0.55vw, 16px);
+  height: clamp(9px, 0.55vw, 16px);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(169, 199, 232, 0.34);
+  cursor: pointer;
+  transition: width 180ms ease, background-color 180ms ease;
+}
+
+.office-event-dots button.active {
+  width: clamp(24px, 1.5vw, 42px);
+  background: linear-gradient(90deg, #45b8ff, #65c63a);
+}
+
+.office-event-watermark {
+  width: clamp(170px, 10.5vw, 340px);
+  height: auto;
+  object-fit: contain;
+  opacity: 0.92;
+  filter:
+    drop-shadow(0 0 2px rgba(0, 0, 0, 0.95))
+    drop-shadow(0 3px 14px rgba(0, 0, 0, 0.72));
+  pointer-events: none;
+}
+
+@media (min-width: 3000px) and (min-height: 1600px) {
+  .office-event-panel-inner {
+    padding-top: clamp(180px, 10vh, 220px);
+  }
+}
+
+@media (max-width: 1100px) {
+  .dashboard-content.has-office-events {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    overflow: visible;
+  }
+
+  .office-event-panel {
+    height: auto;
+    overflow: visible;
+    border-top: 0;
+  }
+
+  .office-event-panel::before {
+    display: none;
+  }
+
+  .office-event-panel-inner {
+    padding: 20px clamp(16px, 4vw, 32px) 24px;
+  }
+
+  .office-event-spotlight {
+    flex: 0 0 auto;
+  }
+
+  .office-event-media {
+    flex: 0 0 auto;
+    aspect-ratio: 16 / 9;
+    min-height: 180px;
+  }
+
+  .office-event-watermark {
+    width: 160px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .office-event-spotlight {
+    animation: none;
+  }
+}

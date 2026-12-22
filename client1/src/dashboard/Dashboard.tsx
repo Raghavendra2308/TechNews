@@ -7,6 +7,7 @@ import {
   FeaturedStory,
 } from "./components/FeaturedStory";
 import { LiveTicker } from "./components/LiveTicker";
+import { OfficeEventBoard, useOfficeEvents } from "./components/OfficeEventBoard";
 
 export function Dashboard() {
   const [now, setNow] = useState(() => new Date());
@@ -16,6 +17,8 @@ export function Dashboard() {
   const [featuredDescriptionScrollable, setFeaturedDescriptionScrollable] =
     useState(false);
   const dashboard = useNewsDashboard({});
+  const officeEvents = useOfficeEvents();
+  const hasOfficeEvents = officeEvents.upcomingEvents.length > 0;
   const featuredArticles = dashboard.featuredArticles;
   const featuredArticlesRef = useRef<NewsArticle[]>(featuredArticles);
   const hasNextFeaturedPageRef = useRef(dashboard.hasNextFeaturedPage);
@@ -172,7 +175,9 @@ export function Dashboard() {
           </button>
         </div>
       ) : (
-        <div className="dashboard-content">
+        <div
+          className={`dashboard-content${hasOfficeEvents ? " has-office-events" : ""}`}
+        >
           <section className="news-grid" aria-label="Top stories">
             {featuredArticle ? (
               <FeaturedStory
@@ -193,6 +198,9 @@ export function Dashboard() {
               <div className="featured-empty">No featured story available.</div>
             )}
           </section>
+          {hasOfficeEvents && (
+            <OfficeEventBoard events={officeEvents.upcomingEvents} />
+          )}
         </div>
       )}
 
