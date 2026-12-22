@@ -212,8 +212,8 @@ export function FeaturedStory({
             {formatRelativeTime(article.publishedAt)}
           </time>
           <button type="button" onClick={onPrevious} disabled={!canGoPrevious} className="featured-control grid h-[36px] w-[36px] place-items-center rounded-[8px] border border-white/15 bg-[#080d16]/85 text-[22px] leading-none text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md transition-colors enabled:hover:text-[#65c63a] disabled:opacity-40" aria-label="Previous story">
-              ‹
-            </button>
+            ‹
+          </button>
           <div className="featured-controls inline-flex items-center gap-[8px]">
             <button type="button" onClick={onNext} disabled={!canGoNext} className="featured-control grid h-[36px] w-[36px] place-items-center rounded-[8px] border border-white/15 bg-[#080d16]/85 text-[22px] leading-none text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md transition-colors enabled:hover:text-[#65c63a] disabled:opacity-40" aria-label="Next story">
               ›
