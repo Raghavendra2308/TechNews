@@ -98,18 +98,6 @@ export function OfficeEventBoard({
   return (
     <aside className="office-event-panel" aria-label="Upcoming office events">
       <div className="office-event-panel-inner">
-        <div className="office-event-panel-heading">
-          <div className="office-event-panel-title">
-            <span className="office-event-live-dot" aria-hidden="true" />
-            <h2>OFFICE EVENTS</h2>
-          </div>
-          {events.length > 1 && (
-            <span className="office-event-counter" aria-live="polite">
-              {safeIndex + 1} / {events.length}
-            </span>
-          )}
-        </div>
-
         <article
           className="office-event-spotlight"
           key={activeEvent.id}
@@ -133,54 +121,27 @@ export function OfficeEventBoard({
 
           <div className="office-event-copy">
             <h3>{activeEvent.title}</h3>
-            <time
-              className="office-event-schedule"
-              dateTime={activeEvent.eventDate}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
+            {activeEvent.eventDate && (
+              <time
+                className="office-event-schedule"
+                dateTime={activeEvent.eventDate}
               >
-                <rect x="3" y="4" width="18" height="18" rx="2" />
-                <path d="M16 2v4M8 2v4M3 10h18" />
-              </svg>
-              <span>{formatEventSchedule(activeEvent.eventDate)}</span>
-            </time>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <path d="M16 2v4M8 2v4M3 10h18" />
+                </svg>
+                <span>{formatEventSchedule(activeEvent.eventDate)}</span>
+              </time>
+            )}
             <p>{activeEvent.description}</p>
           </div>
         </article>
-
-        <div className="office-event-panel-footer">
-          {events.length > 1 ? (
-            <div
-              className="office-event-dots"
-              role="tablist"
-              aria-label="Choose office event"
-            >
-              {events.map((event, index) => (
-                <button
-                  key={event.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={index === safeIndex}
-                  aria-label={`Show event ${index + 1}: ${event.title}`}
-                  className={index === safeIndex ? "active" : ""}
-                  onClick={() => setActiveIndex(index)}
-                />
-              ))}
-            </div>
-          ) : (
-            <span />
-          )}
-          <img
-            className="office-event-watermark"
-            src="/star-knowledge-footer.webp"
-            alt="Star Knowledge"
-          />
-        </div>
       </div>
     </aside>
   );

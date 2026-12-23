@@ -18,7 +18,7 @@ export interface OfficeEvent {
   id: number;
   title: string;
   description: string;
-  eventDate: string;
+  eventDate: string | null;
   publishedAt: string | null;
   status: OfficeEventStatus;
   createdById: number;
@@ -33,9 +33,9 @@ export type PublicOfficeEvent = Pick<
 >;
 
 export interface OfficeEventInput {
-  title: string;
-  description: string;
-  eventDate: string;
+  title?: string;
+  description?: string;
+  eventDate?: string;
 }
 
 interface ApiResponse<T> {
@@ -61,9 +61,10 @@ const eventClient = axios.create({
 });
 
 export const isOfficeEventCurrentOrUpcoming = (
-  eventDateValue: string,
+  eventDateValue: string | null,
   now: Date = new Date(),
 ): boolean => {
+  if (!eventDateValue) return true;
   const eventDate = new Date(eventDateValue);
   if (Number.isNaN(eventDate.getTime())) return false;
   const startOfToday = new Date(

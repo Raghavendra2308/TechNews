@@ -35,7 +35,8 @@ const eventDateFormatter = new Intl.DateTimeFormat("en-IN", {
   timeStyle: "short",
 });
 
-const formatEventDate = (value: string): string => {
+const formatEventDate = (value: string | null): string => {
+  if (!value) return "";
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "Date unavailable"
@@ -477,12 +478,14 @@ export function AdminDashboard() {
                         <p className="admin-event-description">
                           {event.description}
                         </p>
-                        <time
-                          className="admin-event-date"
-                          dateTime={event.eventDate}
-                        >
-                          {formatEventDate(event.eventDate)}
-                        </time>
+                        {event.eventDate && (
+                          <time
+                            className="admin-event-date"
+                            dateTime={event.eventDate}
+                          >
+                            {formatEventDate(event.eventDate)}
+                          </time>
+                        )}
                       </div>
                     </div>
                     <div className="admin-event-actions">

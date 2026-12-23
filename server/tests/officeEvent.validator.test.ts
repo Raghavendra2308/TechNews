@@ -23,9 +23,19 @@ describe("office event validation", () => {
     });
   });
 
-  it("rejects empty, oversized, malformed, and unexpected fields", () => {
+  it("accepts optional fields and applies safe defaults", () => {
+    const result = createOfficeEventSchema.parse({
+      title: " ",
+      description: "",
+      eventDate: "",
+    });
+    assert.equal(result.title, "Untitled event");
+    assert.equal(result.description, "");
+    assert.equal(result.eventDate, null);
+  });
+
+  it("rejects oversized, malformed, and unexpected fields", () => {
     for (const event of [
-      { ...validEvent, title: " " },
       { ...validEvent, title: "x".repeat(201) },
       { ...validEvent, description: "x".repeat(10_001) },
       { ...validEvent, eventDate: "not-a-date" },

@@ -84,7 +84,7 @@ model OfficeEvent {
   id                 Int               @id @default(autoincrement())
   title              String
   description        String
-  eventDate          DateTime          @db.Timestamptz(3)
+  eventDate          DateTime?         @db.Timestamptz(3)
   status             OfficeEventStatus @default(DRAFT)
   publishedAt        DateTime?         @db.Timestamptz(3)
   importFingerprint  String?           @unique

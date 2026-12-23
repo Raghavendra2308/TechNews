@@ -29,7 +29,7 @@ interface SelectedImage {
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
 const SUPPORTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-const toLocalDateTime = (value: string | undefined): string => {
+const toLocalDateTime = (value: string | null | undefined): string => {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
@@ -142,20 +142,16 @@ export function OfficeEventForm({
     setValidationError("");
     const trimmedTitle = title.trim();
     const trimmedDescription = description.trim();
-    if (!trimmedTitle || !trimmedDescription) {
-      setValidationError("Enter a non-empty event title and description.");
-      return;
-    }
-    const date = new Date(eventDate);
-    if (Number.isNaN(date.getTime())) {
-      setValidationError("Enter a valid event date and time.");
-      return;
-    }
+    const date = eventDate ? new Date(eventDate) : null;
+    const validDate =
+      date !== null && !Number.isNaN(date.getTime())
+        ? date.toISOString()
+        : "";
     void onSave(
       {
         title: trimmedTitle,
         description: trimmedDescription,
-        eventDate: date.toISOString(),
+        eventDate: validDate,
       },
       publish,
       selectedImages.map(({ file }) => file),
@@ -220,7 +216,6 @@ export function OfficeEventForm({
             maxLength={200}
             value={title}
             onChange={(changeEvent) => setTitle(changeEvent.target.value)}
-            required
             autoFocus
             disabled={isSaving}
           />
@@ -235,7 +230,6 @@ export function OfficeEventForm({
             onChange={(changeEvent) =>
               setDescription(changeEvent.target.value)
             }
-            required
             disabled={isSaving}
           />
 
@@ -246,12 +240,11 @@ export function OfficeEventForm({
             type="datetime-local"
             value={eventDate}
             onChange={(changeEvent) => setEventDate(changeEvent.target.value)}
-            required
             disabled={isSaving}
           />
 
           <p className="admin-form-hint">
-            The date and time use this device’s local time zone.
+            Optional. The date and time use this device’s local time zone.
           </p>
           {isPastEventDate && (
             <p className="admin-form-warning" role="status">

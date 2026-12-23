@@ -43,7 +43,7 @@ const getImportFingerprint = (event: OfficeEventInput): string =>
       [
         event.title.normalize("NFKC").trim().toLocaleLowerCase("en"),
         event.description.normalize("NFKC").trim().toLocaleLowerCase("en"),
-        event.eventDate.toISOString(),
+        event.eventDate?.toISOString() ?? "",
       ].join("\u0000"),
     )
     .digest("hex");

@@ -8,12 +8,24 @@ export const officeEventIdSchema = z
 
 const officeEventFieldsSchema = z
   .object({
-    title: z.string().trim().min(1).max(200),
-    description: z.string().trim().min(1).max(10_000),
+    title: z
+      .string()
+      .trim()
+      .max(200)
+      .optional()
+      .transform((value) => value || "Untitled event"),
+    description: z
+      .string()
+      .trim()
+      .max(10_000)
+      .optional()
+      .transform((value) => value ?? ""),
     eventDate: z
       .string()
       .datetime({ offset: true })
-      .transform((value) => new Date(value)),
+      .or(z.literal(""))
+      .optional()
+      .transform((value) => (value ? new Date(value) : null)),
   })
   .strict();
 

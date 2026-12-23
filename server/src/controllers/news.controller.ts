@@ -16,7 +16,7 @@ import { ApiError } from "../utils/ApiError";
 import { withIngestionLock } from "../services/ingestion.lock";
 import type { Article } from "../types/article.types";
 
-type NewsQueryLocals = ValidatedQueryLocals<NewsQuery>;
+type NewsQueryLocals = ValidatedQueryLocals<NewsQuery>; 
 
 export const listNews: RequestHandler<
   ParamsDictionary,
