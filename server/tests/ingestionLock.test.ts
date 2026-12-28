@@ -22,8 +22,8 @@ class MockAdvisoryLockClient extends EventEmitter implements AdvisoryLockClient 
   connectNeverSettles = false;
   acquireError: Error | null = null;
   acquireNeverSettles = false;
-  unlockError: Error | null = null;
-  unlockNeverSettles = false;
+  commitError: Error | null = null;
+  commitNeverSettles = false;
   endError: Error | null = null;
   endNeverSettles = false;
   endCalls = 0;
@@ -40,7 +40,10 @@ class MockAdvisoryLockClient extends EventEmitter implements AdvisoryLockClient 
     values: number[],
   ): Promise<{ rows: Array<{ acquired?: boolean; released?: boolean }> }> {
     this.queries.push({ query, values });
-    if (query.includes("pg_try_advisory_lock")) {
+    if (query === "BEGIN") {
+      return { rows: [] };
+    }
+    if (query.includes("pg_try_advisory_xact_lock")) {
       if (this.acquireNeverSettles) {
         return new Promise<{ rows: Array<{ acquired?: boolean }> }>(
           () => undefined,
@@ -49,13 +52,13 @@ class MockAdvisoryLockClient extends EventEmitter implements AdvisoryLockClient 
       if (this.acquireError) throw this.acquireError;
       return { rows: [{ acquired: this.acquired }] };
     }
-    if (query.includes("pg_advisory_unlock")) {
-      if (this.unlockNeverSettles) {
+    if (query === "COMMIT") {
+      if (this.commitNeverSettles) {
         return new Promise<{ rows: Array<{ released?: boolean }> }>(
           () => undefined,
         );
       }
-      if (this.unlockError) throw this.unlockError;
+      if (this.commitError) throw this.commitError;
       this.released = true;
       return { rows: [{ released: true }] };
     }
@@ -130,10 +133,14 @@ describe("ingestion locking", () => {
     assert.equal(client.connected, false);
     assert.equal(client.ended, true);
     assert.equal(client.released, true);
-    assert.equal(client.queries.length, 2);
-    assert.match(client.queries[0].query, /pg_try_advisory_lock/);
-    assert.match(client.queries[1].query, /pg_advisory_unlock/);
-    assert.deepEqual(client.queries[0].values, client.queries[1].values);
+    assert.equal(client.queries.length, 3);
+    assert.equal(client.queries[0].query, "BEGIN");
+    assert.match(client.queries[1].query, /pg_try_advisory_xact_lock/);
+    assert.equal(client.queries[2].query, "COMMIT");
+    assert.deepEqual(client.queries[1].values, [
+      0x54434846,
+      0x494e4745,
+    ]);
   });
 
   it("rejects a second local acquisition while the first ingestion is active", async () => {
@@ -199,7 +206,7 @@ describe("ingestion locking", () => {
         error instanceof ApiError && error.statusCode === 409,
     );
 
-    assert.equal(client.queries.length, 1);
+    assert.equal(client.queries.length, 2);
     assert.equal(client.released, false);
     assert.equal(client.ended, true);
   });
@@ -307,7 +314,7 @@ describe("ingestion locking", () => {
     const acquisitionResult = acquisition.catch((error: unknown) => error);
 
     await new Promise<void>((resolve) => setImmediate(resolve));
-    assert.equal(client.queries.length, 1);
+    assert.equal(client.queries.length, 2);
     client.loseConnection(connectionError);
     const error = await acquisitionResult;
 
@@ -323,14 +330,14 @@ describe("ingestion locking", () => {
     );
   });
 
-  it("fails closed after unlock failure when the connection can be closed safely", async () => {
+  it("fails closed after commit failure when the connection can be closed safely", async () => {
     const client = new MockAdvisoryLockClient();
-    const unlockError = new Error("advisory unlock failed");
-    client.unlockError = unlockError;
+    const commitError = new Error("advisory-lock transaction commit failed");
+    client.commitError = commitError;
 
     await assert.rejects(
       withIngestionLock(async () => undefined, makeDependencies(client)),
-      (error: unknown) => error === unlockError,
+      (error: unknown) => error === commitError,
     );
 
     assert.equal(client.endCalls, 1);
@@ -344,9 +351,9 @@ describe("ingestion locking", () => {
     );
   });
 
-  it("retains the local guard and fails stop when unlock times out and cleanup hangs", async () => {
+  it("retains the local guard and fails stop when commit times out and cleanup hangs", async () => {
     const client = new MockAdvisoryLockClient();
-    client.unlockNeverSettles = true;
+    client.commitNeverSettles = true;
     client.endNeverSettles = true;
     const unsafeErrors: Error[] = [];
 

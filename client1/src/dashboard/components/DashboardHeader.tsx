@@ -250,8 +250,8 @@ export function DashboardHeader({ now }: { now: Date }) {
     <header className="tv-header absolute inset-x-0 top-0 z-40 h-[80px] px-[clamp(40px,4vw,150px)] flex min-w-0 items-center justify-between border-0 bg-transparent max-[680px]:h-[64px] max-[680px]:px-[14px]">
      <div className="tv-header-left flex items-center gap-3 max-[680px]:gap-2">
     <div className="tv-company-logo">
-    <a className="flex items-center no-underline" href="/" aria-label="StarkTechFeed home">
-      <img className="tv-project-logo" src="/starktechfeed-logo.png" alt="StarkTechFeed" />
+     <a className="flex items-center no-underline" href="/" aria-label="TechFeed home">
+       <span className="tv-company-name bg-gradient-to-r from-[#31a9ff] via-[#56d6ff] to-[#b7f4ff] bg-clip-text text-[clamp(28px,3vw,44px)] font-bold tracking-[-0.04em] text-transparent drop-shadow-[0_0_14px_rgba(49,169,255,0.35)]">TechFeed</span>
     </a>
   </div>
 </div>

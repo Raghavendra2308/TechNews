@@ -1,0 +1,12 @@
+export const NEWS_RETENTION_MS = 72 * 60 * 60 * 1_000
+export const DEFAULT_NEWS_REFRESH_MINUTES = 30
+export const FEATURE_ROTATION_INTERVAL_MS = 15_000
+export const EVENT_ROTATION_INTERVAL_MS = 12_000
+export const LATEST_BADGE_WINDOW_MS = 25 * 60_000
+export const NEWS_PAGE_SIZE = 10
+export const TRENDING_MIN_SOURCE_COVERAGE = 2
+export const MAX_IMPORT_ROWS = 500
+export const MAX_IMPORT_FILE_BYTES = 5 * 1_024 * 1_024
+export const SESSION_TTL_MS = 8 * 60 * 60 * 1_000
+export const ABSOLUTE_SESSION_TTL_MS = SESSION_TTL_MS
+export const IDLE_SESSION_TTL_MS = 30 * 60 * 1_000

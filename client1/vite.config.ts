@@ -25,11 +25,11 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        target: 'http://[::1]:3000',
         changeOrigin: true,
       },
       '/images': {
-        target: 'http://localhost:3000',
+        target: 'http://[::1]:3000',
         changeOrigin: true,
       },
     },

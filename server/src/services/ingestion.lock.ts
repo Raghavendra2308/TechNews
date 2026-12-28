@@ -140,10 +140,19 @@ export const withIngestionLock = async <T>(
     ]);
     connected = true;
 
+    await Promise.race([
+      withTimeout(
+        client.query("BEGIN", []),
+        lockQueryTimeoutMs,
+        "Timed out starting the ingestion advisory-lock transaction",
+      ),
+      connectionLost,
+    ]);
+
     const lockResult = await Promise.race([
       withTimeout(
         client.query(
-          "SELECT pg_try_advisory_lock($1, $2) AS acquired",
+          "SELECT pg_try_advisory_xact_lock($1, $2) AS acquired",
           [ADVISORY_LOCK_NAMESPACE, ADVISORY_LOCK_ID],
         ),
         lockQueryTimeoutMs,
@@ -172,19 +181,14 @@ export const withIngestionLock = async <T>(
     if (client) {
       try {
         if (connected && distributedLockAcquired && !connectionError) {
-          const unlockResult = await withTimeout(
+          await withTimeout(
             client.query(
-              "SELECT pg_advisory_unlock($1, $2) AS released",
-              [ADVISORY_LOCK_NAMESPACE, ADVISORY_LOCK_ID],
+              "COMMIT",
+              [],
             ),
             lockQueryTimeoutMs,
-            "Timed out releasing the ingestion advisory lock",
+            "Timed out committing the ingestion advisory-lock transaction",
           );
-          if (unlockResult.rows[0]?.released !== true) {
-            throw new Error(
-              "PostgreSQL advisory lock was not held during release",
-            );
-          }
           distributedLockAcquired = false;
         }
       } catch (error) {
