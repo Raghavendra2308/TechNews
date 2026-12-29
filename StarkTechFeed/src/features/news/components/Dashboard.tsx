@@ -1,51 +1,40 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { FEATURE_ROTATION_INTERVAL_MS } from '../../../shared/constants/appConfig'
-import {
-  getHourlyDashboardBackground,
-  getMillisecondsUntilNextBackground,
-} from '../constants/dashboardBackgrounds'
 import { useNewsDashboard } from '../hooks/useNewsDashboard'
-import { DashboardHeader } from './DashboardHeader'
+import { DashboardHeader, type DashboardWeather } from './DashboardHeader'
 import { FeaturedStory } from './FeaturedStory'
 import { LiveTicker } from './LiveTicker'
 import { StarKnowledgeCard } from './StarKnowledgeCard'
+import { WeatherOverviewCard } from './WeatherOverviewCard'
 
 export function Dashboard() {
   const [featIdx, setFeatIdx] = useState(0)
-  const [backgroundImage, setBackgroundImage] = useState(getHourlyDashboardBackground)
+  const [featuredDescriptionScrollable, setFeaturedDescriptionScrollable] = useState(false)
+  const [weather, setWeather] = useState<DashboardWeather>({ status: 'loading' })
+  const [weatherLocation, setWeatherLocation] = useState('')
+  const locationPickerRef = useRef<(() => void) | null>(null)
   const dashboard = useNewsDashboard({ page: 1 })
   const snap = dashboard.snapshot
   const featured = snap?.featuredArticles ?? []
   const trendIds = new Set((snap?.trending ?? []).map(item => item.article.id))
 
   useEffect(() => {
-    let interval: number | undefined
-    const timeout = window.setTimeout(() => {
-      setBackgroundImage(getHourlyDashboardBackground())
-      interval = window.setInterval(
-        () => setBackgroundImage(getHourlyDashboardBackground()),
-        60 * 60 * 1_000,
-      )
-    }, getMillisecondsUntilNextBackground())
-    return () => {
-      window.clearTimeout(timeout)
-      if (interval !== undefined) window.clearInterval(interval)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (featured.length < 2) return
+    if (featured.length < 2 || featuredDescriptionScrollable) return
     const timer = setInterval(
       () => setFeatIdx(index => (index + 1) % featured.length),
       FEATURE_ROTATION_INTERVAL_MS,
     )
     return () => clearInterval(timer)
-  }, [featured.length])
+  }, [featured.length, featuredDescriptionScrollable])
 
   const move = useCallback((direction: -1 | 1) => {
     if (!featured.length) return
     setFeatIdx(index => (index + direction + featured.length) % featured.length)
   }, [featured.length])
+
+  const registerLocationPicker = useCallback((picker: (() => void) | null) => {
+    locationPickerRef.current = picker
+  }, [])
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -64,16 +53,13 @@ export function Dashboard() {
 
   return (
     <main className="dashboard-shell">
-      <img key={backgroundImage} className="dashboard-background-image"
-        src={backgroundImage} alt="" aria-hidden="true" fetchPriority="high" />
-      <div className="dashboard-ambient" aria-hidden="true">
-        <span className="dashboard-wave dashboard-wave--top" />
-        <span className="dashboard-wave dashboard-wave--bottom" />
-      </div>
-      <DashboardHeader />
-
       <div className="dashboard-stage">
         <section className="dashboard-news-slot" aria-label="Featured news">
+          <DashboardHeader
+            onWeatherChange={setWeather}
+            onLocationChange={setWeatherLocation}
+            onLocationPickerReady={registerLocationPicker}
+          />
           {dashboard.isPending && !snap ? (
             <div className="dashboard-news-loading">
               <span className="dashboard-spinner" aria-hidden="true" />
@@ -87,6 +73,7 @@ export function Dashboard() {
               isTrending={trendIds.has(article.id)}
               onPrevious={() => move(-1)}
               onNext={() => move(1)}
+              onDescriptionScrollChange={setFeaturedDescriptionScrollable}
               canGoPrevious={featured.length > 1}
               canGoNext={featured.length > 1}
               fullBleed
@@ -95,12 +82,19 @@ export function Dashboard() {
             <div className="dashboard-news-loading">
               {dashboard.sync.isFetching
                 ? 'Fetching latest news…'
-                : 'No featured articles yet. Refreshes every 30 minutes.'}
+                : 'No featured articles with descriptions yet. Refreshes every 30 minutes.'}
             </div>
           )}
         </section>
 
-        <StarKnowledgeCard />
+        <div className="dashboard-side-stack">
+          <WeatherOverviewCard
+            weather={weather}
+            location={weatherLocation}
+            onLocationClick={() => locationPickerRef.current?.()}
+          />
+          <StarKnowledgeCard />
+        </div>
       </div>
 
       <LiveTicker

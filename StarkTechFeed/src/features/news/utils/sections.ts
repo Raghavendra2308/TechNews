@@ -59,7 +59,7 @@ export const selectNewsSections = <T extends NewsArticleCandidate>(
   const eventGroups = groupNewsEventsWithMembers(eligible)
   const featuredGroups = groupNewsEventsWithMembers(
     eligible.filter(({ title, description }) =>
-      isTechnologyNews(title, description),
+      Boolean(description?.trim()) && isTechnologyNews(title, description),
     ),
   )
 

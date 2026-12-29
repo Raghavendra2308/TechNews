@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { NewsArticle } from '../types'
 import { NewsImage } from '../../../shared/components/NewsImage'
 import { formatAbsoluteTime, formatRelativeTime } from '../../../shared/utils/time'
+import { toPlainText } from '../../../shared/utils/text'
 import { getCategoryLabel } from '../../../shared/constants/categoryLabels'
 import { LatestBadge } from './LatestBadge'
 
@@ -14,6 +15,7 @@ export function FeaturedStory({
   isTrending = false,
   onPrevious,
   onNext,
+  onDescriptionScrollChange,
   canGoPrevious = true,
   canGoNext = true,
   fullBleed = false,
@@ -24,18 +26,105 @@ export function FeaturedStory({
   isTrending?: boolean
   onPrevious: () => void
   onNext: () => void
+  onDescriptionScrollChange?: (scrollable: boolean) => void
   canGoPrevious?: boolean
   canGoNext?: boolean
   fullBleed?: boolean
 }) {
-  const description = article.description
-    ?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() ?? null
-  const titleParts = article.title.split(/(\s+)/)
+  const description = article.description ? toPlainText(article.description) : null
+  const descriptionRef = useRef<HTMLParagraphElement>(null)
+  const onNextRef = useRef(onNext)
+  onNextRef.current = onNext
+  const title = toPlainText(article.title)
+  const titleParts = title.split(/(\s+)/)
   const titleWordIndexes = titleParts.reduce<number[]>(
     (indexes, part, index) => part.trim() ? [...indexes, index] : indexes,
     [],
   )
   const highlightFrom = titleWordIndexes[Math.max(0, titleWordIndexes.length - 2)] ?? -1
+
+  useEffect(() => {
+    const descriptionElement = descriptionRef.current
+    if (!descriptionElement) {
+      onDescriptionScrollChange?.(false)
+      return
+    }
+
+    const wideLayout = window.matchMedia('(min-width: 1101px)')
+    const displayedAt = performance.now()
+    let animationFrame = 0
+    let startedAt = 0
+    let pauseUntil = 0
+    let reachedEndAt = 0
+
+    const advanceAfterScroll = () => {
+      onDescriptionScrollChange?.(false)
+      onNextRef.current()
+    }
+
+    const style = getComputedStyle(descriptionElement)
+    const fontSize = Number.parseFloat(style.fontSize)
+    const lineHeight = Number.parseFloat(style.lineHeight)
+    const pixelsPerSecond =
+      (Number.isFinite(lineHeight) ? lineHeight : fontSize * 1.45) / 5
+
+    const animate = (time: number) => {
+      if (time < pauseUntil) {
+        animationFrame = requestAnimationFrame(animate)
+        return
+      }
+
+      const maxScroll = descriptionElement.scrollHeight - descriptionElement.clientHeight
+      if (maxScroll <= 1) return
+
+      if (reachedEndAt) {
+        if (
+          time - reachedEndAt >= 2_500 &&
+          time - displayedAt >= FEATURE_ROTATION_INTERVAL_MS
+        ) {
+          advanceAfterScroll()
+          return
+        }
+      } else {
+        if (!startedAt) startedAt = time
+        descriptionElement.scrollTop = Math.min(
+          ((time - startedAt) / 1_000) * pixelsPerSecond,
+          maxScroll,
+        )
+        if (descriptionElement.scrollTop >= maxScroll - 1) reachedEndAt = time
+      }
+
+      animationFrame = requestAnimationFrame(animate)
+    }
+
+    const startScrolling = () => {
+      cancelAnimationFrame(animationFrame)
+      descriptionElement.scrollTop = 0
+      startedAt = 0
+      reachedEndAt = 0
+      const isScrollable = wideLayout.matches &&
+        descriptionElement.scrollHeight > descriptionElement.clientHeight + 1
+      onDescriptionScrollChange?.(isScrollable)
+      if (isScrollable) {
+        pauseUntil = performance.now() + 5_000
+        animationFrame = requestAnimationFrame(animate)
+      }
+    }
+
+    const resizeObserver = new ResizeObserver(startScrolling)
+    resizeObserver.observe(descriptionElement)
+    startScrolling()
+    window.addEventListener('resize', startScrolling)
+    wideLayout.addEventListener('change', startScrolling)
+
+    return () => {
+      cancelAnimationFrame(animationFrame)
+      resizeObserver.disconnect()
+      window.removeEventListener('resize', startScrolling)
+      wideLayout.removeEventListener('change', startScrolling)
+      onDescriptionScrollChange?.(false)
+    }
+  }, [article.id, description, onDescriptionScrollChange])
 
   /* reset progress bar animation on each new article */
   const progRef = useRef<HTMLDivElement>(null)
@@ -50,7 +139,7 @@ export function FeaturedStory({
   return (
     <article
       className={`news-feature-card ${fullBleed ? 'news-feature-card--glow' : ''}`}
-      aria-label={`Featured: ${article.title}`}
+      aria-label={`Featured: ${title}`}
     >
       {/* Background image — right side, fades left */}
       <NewsImage article={article} eager
@@ -106,22 +195,30 @@ export function FeaturedStory({
           </h1>
 
           {description && (
-            <div className="flex items-start gap-3 max-w-[52ch]">
-              {/* Green left border bar */}
+            <div
+              className="news-feature-description-row flex shrink-0 items-start gap-3 max-w-[52ch]"
+              aria-label="Article description"
+            >
               <span className="mt-1 h-full min-h-[2.5em] w-[3px] shrink-0 rounded-full bg-accent"
                 aria-hidden="true" />
-              <p className="news-feature-description">
+              <p
+                ref={descriptionRef}
+                tabIndex={0}
+                className="news-feature-description"
+              >
                 {description}
               </p>
             </div>
           )}
-          <a className="news-read-link" href={article.url} target="_blank" rel="noopener noreferrer">
-            Read Full Story
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2}
-              className="h-5 w-5" aria-hidden="true">
-              <path d="M4 10h11M10 5l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </a>
+          <div className="news-feature-actions">
+            <a className="news-read-link" href={article.url} target="_blank" rel="noopener noreferrer">
+              Read Full Story
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2}
+                className="h-5 w-5" aria-hidden="true">
+                <path d="M4 10h11M10 5l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </a>
+          </div>
         </div>
 
         {/* ── BOTTOM ROW: prev/next · counter · source · time · dots ── */}
@@ -171,37 +268,21 @@ export function FeaturedStory({
             <span className="font-semibold text-white text-[clamp(11px,1.1vh,15px)]">
               {article.sourceName}
             </span>
+            <time dateTime={article.publishedAt}
+              title={formatAbsoluteTime(article.publishedAt)}
+              className="news-published-time">
+              <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth={1.4}
+                className="h-3.5 w-3.5" aria-hidden="true">
+                <circle cx="7" cy="7" r="5.5"/>
+                <path d="M7 4.5V7l2 1.5"/>
+              </svg>
+              Published · {formatRelativeTime(article.publishedAt)}
+            </time>
           </div>
 
           {/* Divider */}
           <span className="hidden h-4 w-px bg-ink-600 sm:block" aria-hidden="true" />
 
-          {/* Time */}
-          <time dateTime={article.publishedAt}
-            title={formatAbsoluteTime(article.publishedAt)}
-            className="flex items-center gap-1.5 text-[clamp(11px,1.1vh,15px)] text-ink-300">
-            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth={1.4}
-              className="h-3.5 w-3.5" aria-hidden="true">
-              <circle cx="7" cy="7" r="5.5"/>
-              <path d="M7 4.5V7l2 1.5"/>
-            </svg>
-            {formatRelativeTime(article.publishedAt)}
-          </time>
-
-          {/* Dot indicators — ml-auto pushes to right */}
-          {totalArticles > 1 && (
-            <div className="ml-auto flex items-center gap-[6px]" aria-hidden="true">
-              {Array.from({ length: Math.min(totalArticles, 7) }, (_, i) => (
-                <span key={i}
-                  className={`block rounded-full transition-all duration-300 ${
-                    i === (articleIndex % Math.min(totalArticles, 7))
-                      ? 'h-2.5 w-2.5 bg-accent shadow-[0_0_6px_rgba(34,197,94,.7)]'
-                      : 'h-2 w-2 bg-white/25'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
         </div>
       </div>
 

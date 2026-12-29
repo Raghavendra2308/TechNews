@@ -1,5 +1,6 @@
 import { fetchTextWithRetry } from './http'
 import type { RawArticleInput } from '../sourceFetchers'
+import { toPlainText } from '../../../../shared/utils/text'
 
 const parseXml = (xml: string): Document => {
   const document = new DOMParser().parseFromString(xml, 'text/xml')
@@ -8,18 +9,6 @@ const parseXml = (xml: string): Document => {
   }
   return document
 }
-
-const stripTags = (value: string): string =>
-  value
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&quot;/gi, '"')
-    .replace(/\s+/g, ' ')
-    .trim()
 
 const childByName = (
   element: Element,
@@ -74,7 +63,8 @@ export const fetchRssArticles = async (
   const items = [...document.querySelectorAll('item, entry')]
 
   return items.flatMap((item) => {
-    const title = firstChildText(item, ['title'])
+    const rawTitle = firstChildText(item, ['title'])
+    const title = rawTitle ? toPlainText(rawTitle) : null
     const link =
       extractLink(item) ?? firstChildText(item, ['link', 'guid']) ?? null
     if (!title || !link) return []
@@ -85,7 +75,7 @@ export const fetchRssArticles = async (
       'summary',
       'description',
     ])
-    const description = rawHtml ? stripTags(rawHtml) || null : null
+    const description = rawHtml ? toPlainText(rawHtml) || null : null
 
     return [
       {

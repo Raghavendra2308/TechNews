@@ -68,8 +68,11 @@ export function StarKnowledgeCard() {
           alt="Star Knowledge"
         />
         <div className="star-knowledge-copy">
-          <h2>{event?.title ?? 'The Next Leap in AI Hardware'}</h2>
+          <h2>{event?.title ?? 'No upcoming office events'}</h2>
           <span aria-hidden="true" />
+          <p className="star-knowledge-description">
+            {event?.description ?? 'Published events will appear here.'}
+          </p>
           {schedule && <p className="star-knowledge-schedule">{schedule}</p>}
         </div>
       </aside>

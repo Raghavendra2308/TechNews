@@ -29,6 +29,7 @@ export function EventForm({
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<OfficeEventInput>({
     resolver: zodResolver(officeEventSchema),
@@ -39,9 +40,10 @@ export function EventForm({
       startTime: event?.startTime ?? '',
       endTime: event?.endTime ?? '',
       category: (event?.category ?? 'Meeting') as OfficeEventInput['category'],
-      status: (event?.status ?? 'DRAFT') as OfficeEventInput['status'],
+      status: (event?.status ?? 'PUBLISHED') as OfficeEventInput['status'],
     },
   })
+  const status = watch('status')
 
   useEffect(() => {
     setImages([])
@@ -245,7 +247,11 @@ export function EventForm({
               disabled={isSaving}
               className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-ink-950 hover:bg-accent-strong"
             >
-              {isSaving ? 'Saving…' : 'Save event'}
+              {isSaving
+                ? 'Saving…'
+                : status === 'PUBLISHED'
+                  ? 'Publish event'
+                  : 'Save draft'}
             </button>
           </div>
         </form>

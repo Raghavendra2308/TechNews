@@ -1,5 +1,6 @@
 import { fetchJsonWithRetry } from './http'
 import type { RawArticleInput } from '../sourceFetchers'
+import { toPlainText } from '../../../../shared/utils/text'
 
 interface HackerNewsHit {
   title?: string | null
@@ -10,18 +11,6 @@ interface HackerNewsHit {
   created_at?: string | null
 }
 
-const stripTags = (value: string): string =>
-  value
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&quot;/gi, '"')
-    .replace(/\s+/g, ' ')
-    .trim()
-
 export const fetchHackerNewsArticles = async (
   feedUrl: string,
 ): Promise<RawArticleInput[]> => {
@@ -29,7 +18,7 @@ export const fetchHackerNewsArticles = async (
     hits?: HackerNewsHit[]
   }
   return (payload.hits ?? []).flatMap((hit) => {
-    const title = hit.title?.trim()
+    const title = hit.title ? toPlainText(hit.title) : null
     const url =
       hit.story_url?.trim() || hit.url?.trim() || null
     if (!title || !url) return []
@@ -37,7 +26,7 @@ export const fetchHackerNewsArticles = async (
       {
         title,
         description: hit.story_text?.trim()
-          ? stripTags(hit.story_text)
+          ? toPlainText(hit.story_text)
           : null,
         url,
         image: null,

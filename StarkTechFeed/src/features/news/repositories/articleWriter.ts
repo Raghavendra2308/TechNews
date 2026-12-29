@@ -10,10 +10,7 @@ const storedArticleSchema = z.object({
     .string()
     .trim()
     .max(4_000)
-    .nullable()
-    .transform((value) =>
-      value ? value : 'Read the full story for details.',
-    ),
+    .nullable(),
   url: z.string().trim().refine((value) => isHttpUrl(value)),
   normalizedUrl: z.string().trim().min(1),
   titleHash: z.string().trim().min(1),

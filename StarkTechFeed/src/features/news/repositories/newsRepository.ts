@@ -9,18 +9,27 @@ import { requireAdminAuthorization } from '../../auth/services/firebaseAuthServi
 
 export { getExistingArticleKeys, insertArticles }
 
-export const toNewsArticle = (record: NewsArticleRecord): NewsArticle => ({
-  id: record.id ?? 0,
-  title: record.title,
-  description:
-    record.description?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
-    || 'Read the full story for details.',
-  url: record.url,
-  image: record.image,
-  publishedAt: record.publishedAt,
-  category: record.category,
-  sourceName: record.sourceName,
-})
+const DESCRIPTION_PLACEHOLDER = 'Read the full story for details.'
+
+export const toNewsArticle = (record: NewsArticleRecord): NewsArticle => {
+  const description = record.description
+    ?.replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  return {
+    id: record.id ?? 0,
+    title: record.title,
+    description: description && description !== DESCRIPTION_PLACEHOLDER
+      ? description
+      : null,
+    url: record.url,
+    image: record.image,
+    publishedAt: record.publishedAt,
+    category: record.category,
+    sourceName: record.sourceName,
+  }
+}
 
 export const countNews = (database: AppDatabase): Promise<number> =>
   database.news.count()

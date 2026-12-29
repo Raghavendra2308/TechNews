@@ -53,4 +53,29 @@ describe('dashboard sections', () => {
     expect(sections.trending).toHaveLength(1)
     expect(sections.trending[0]?.sourceCoverage).toBe(2)
   })
+
+  it('only features articles that have a source description', () => {
+    const now = new Date('2026-01-02T15:00:00')
+    const sections = selectNewsSections(
+      [
+        article(
+          1,
+          'AI model launch',
+          new Date('2026-01-02T09:00:00'),
+          'Dev.to',
+          'The company announced a new AI model with expanded capabilities.',
+        ),
+        article(
+          2,
+          'AI research update',
+          new Date('2026-01-02T10:00:00'),
+          'Hacker News',
+          null,
+        ),
+      ],
+      getNewsDateWindow(now),
+    )
+
+    expect(sections.featuredArticles.map(({ id }) => id)).toEqual([1])
+  })
 })

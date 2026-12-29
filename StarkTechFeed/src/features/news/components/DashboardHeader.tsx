@@ -9,15 +9,31 @@ type Loc =
   | { status: 'ready'; city: string; source: 'device' | 'manual'; lat?: number; lon?: number }
   | { status: 'error'; message: string }
 
-type Weather =
+export type DashboardWeather =
   | { status: 'loading' }
-  | { status: 'ready'; temperature: number; code: number }
+  | {
+      status: 'ready'
+      temperature: number
+      apparentTemperature: number
+      humidity: number
+      windSpeed: number
+      high: number
+      low: number
+      code: number
+    }
   | { status: 'error' }
 
 const weatherResponseSchema = z.object({
   current: z.object({
     temperature_2m: z.number(),
+    apparent_temperature: z.number(),
+    relative_humidity_2m: z.number(),
+    wind_speed_10m: z.number(),
     weather_code: z.number(),
+  }),
+  daily: z.object({
+    temperature_2m_max: z.array(z.number()).min(1),
+    temperature_2m_min: z.array(z.number()).min(1),
   }),
 })
 
@@ -29,7 +45,7 @@ const geocodingResponseSchema = z.object({
   })).optional(),
 })
 
-const weatherLabel = (code: number): string => {
+export const getWeatherLabel = (code: number): string => {
   if (code === 0) return 'Clear'
   if (code <= 3) return 'Cloudy'
   if (code <= 48) return 'Fog'
@@ -38,6 +54,12 @@ const weatherLabel = (code: number): string => {
   if (code <= 82) return 'Showers'
   if (code <= 99) return 'Storm'
   return 'Weather'
+}
+
+type DashboardHeaderProps = {
+  onWeatherChange: (weather: DashboardWeather) => void
+  onLocationChange: (location: string) => void
+  onLocationPickerReady: (picker: (() => void) | null) => void
 }
 
 const readLoc = (): Loc => {
@@ -53,12 +75,24 @@ const readLoc = (): Loc => {
 const saveLoc = (city: string, source: 'device' | 'manual') =>
   localStorage.setItem(LOCATION_KEY, JSON.stringify({ city, source }))
 
-export function DashboardHeader() {
+export function DashboardHeader({
+  onWeatherChange,
+  onLocationChange,
+  onLocationPickerReady,
+}: DashboardHeaderProps) {
   const now = useNow()
   const [fs, setFs] = useState(() => !!document.fullscreenElement)
   const [loc, setLoc] = useState<Loc>(readLoc)
-  const [weather, setWeather] = useState<Weather>({ status: 'loading' })
+  const [weather, setWeather] = useState<DashboardWeather>({ status: 'loading' })
   const reqId = useRef(0)
+
+  useEffect(() => {
+    onWeatherChange(weather)
+  }, [onWeatherChange, weather])
+
+  useEffect(() => {
+    onLocationChange(loc.status === 'ready' ? loc.city : '')
+  }, [loc, onLocationChange])
 
   /* Fullscreen listener */
   useEffect(() => {
@@ -149,6 +183,11 @@ export function DashboardHeader() {
   }, [loc, geoLocate])
 
   useEffect(() => {
+    onLocationPickerReady(pickCity)
+    return () => onLocationPickerReady(null)
+  }, [onLocationPickerReady, pickCity])
+
+  useEffect(() => {
     if (loc.status !== 'ready') return
     let active = true
     let interval: number | undefined
@@ -159,7 +198,9 @@ export function DashboardHeader() {
         const q = new URLSearchParams({
           latitude: String(lat),
           longitude: String(lon),
-          current: 'temperature_2m,weather_code',
+          current: 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code',
+          daily: 'temperature_2m_max,temperature_2m_min',
+          forecast_days: '1',
           timezone: 'auto',
         })
         const response = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`)
@@ -169,6 +210,11 @@ export function DashboardHeader() {
         setWeather({
           status: 'ready',
           temperature: parsed.data.current.temperature_2m,
+          apparentTemperature: parsed.data.current.apparent_temperature,
+          humidity: parsed.data.current.relative_humidity_2m,
+          windSpeed: parsed.data.current.wind_speed_10m,
+          high: parsed.data.daily.temperature_2m_max[0],
+          low: parsed.data.daily.temperature_2m_min[0],
           code: parsed.data.current.weather_code,
         })
       } catch {
@@ -215,79 +261,28 @@ export function DashboardHeader() {
     weekday:'short', day:'2-digit', month:'short', year:'numeric',
   }).format(now)
 
-  const cityLabel =
-    loc.status === 'ready'   ? loc.city :
-    loc.status === 'loading' ? 'Locating…' : 'Set city'
-
   return (
-    <header className="dashboard-header relative flex shrink-0 items-center justify-between gap-4 bg-ink-950"
-      style={{ height: '11.5vh', paddingInline: '3.4vw' }}>
-
-      {/* LEFT — logo + divider + tagline */}
-      <div className="flex items-center gap-[clamp(10px,1.4vw,20px)]">
+    <header className="dashboard-header">
+      <div className="dashboard-header-brand">
         <a href="/" aria-label="StarKTechFeed">
           <img src="/techfeed-logo.svg" alt="TechFeed"
-            className="dashboard-brand-logo w-auto object-contain" style={{ height: '6.6vh', maxWidth: '20vw' }} />
+            className="dashboard-brand-logo" />
         </a>
       </div>
 
-      {/* RIGHT — date pill · location pill · fullscreen */}
-      <div className="flex items-center gap-[clamp(6px,0.9vw,14px)]">
-
-        {/* Date */}
-        <div className="dashboard-header-pill flex items-center rounded-full
-          font-medium text-ink-100"
-          style={{ gap: '1vw', padding: '1.1vh 1.4vw', fontSize: 'clamp(16px,1.4vw,24px)' }}>
-          {/* calendar icon */}
+      <div className="dashboard-header-controls">
+        <div className="dashboard-header-pill dashboard-date-pill">
           <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth={1.5}
             className="h-[1em] w-[1em] text-accent" aria-hidden="true">
             <rect x="1" y="2" width="16" height="14" rx="2"/>
             <path d="M12 1v3M6 1v3M1 7h16"/>
           </svg>
-          <time dateTime={now.toISOString()} className="whitespace-nowrap">{dateStr}</time>
+          <time dateTime={now.toISOString()} title={dateStr}>{dateStr}</time>
         </div>
 
-        {/* Weather */}
-        <div
-          className="dashboard-header-pill dashboard-weather-pill flex items-center rounded-full font-medium text-ink-100"
-          aria-label="Current weather"
-          style={{ gap: '0.75vw', padding: '1.1vh 1.4vw', fontSize: 'clamp(16px,1.4vw,24px)' }}>
-          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth={1.5}
-            className="h-[1em] w-[1em] text-accent" aria-hidden="true">
-            <circle cx="7" cy="7" r="3"/>
-            <path d="M7 1v2M7 11v2M1 7h2M11 7h2M3 3l1.4 1.4M9.6 9.6l1.4 1.4"/>
-            <path d="M6 14h7a3 3 0 0 0 0-6 4.5 4.5 0 0 0-8.7 1.2A2.5 2.5 0 0 0 6 14Z"/>
-          </svg>
-          <span className="whitespace-nowrap">
-            {weather.status === 'ready'
-              ? `${Math.round(weather.temperature)}°C · ${weatherLabel(weather.code)}`
-              : weather.status === 'loading'
-                ? 'Weather…'
-                : 'Weather unavailable'}
-          </span>
-        </div>
-
-        {/* Location */}
-        <button type="button" onClick={pickCity}
-          aria-label={loc.status === 'ready' ? `Location: ${loc.city}` : 'Set location'}
-          className="dashboard-header-pill dashboard-location-pill flex items-center rounded-full
-            font-medium text-ink-100 transition hover:text-accent"
-          style={{ gap: '1vw', padding: '1.1vh 1.4vw', fontSize: 'clamp(16px,1.4vw,24px)' }}>
-          {/* pin icon */}
-          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth={1.5}
-            className="h-[1em] w-[1em] text-accent" aria-hidden="true">
-            <path d="M9 17S2 11.5 2 7a7 7 0 1 1 14 0c0 4.5-7 10-7 10Z"/>
-            <circle cx="9" cy="7" r="2.5"/>
-          </svg>
-          <span className="max-w-[16ch] truncate">{cityLabel}</span>
-        </button>
-
-        {/* Fullscreen */}
         <button type="button" onClick={toggleFs}
           aria-label={fs ? 'Exit fullscreen' : 'Enter fullscreen'}
-          className="dashboard-header-fullscreen grid h-[clamp(32px,3.6vh,44px)] w-[clamp(32px,3.6vh,44px)]
-            place-items-center rounded-xl border border-ink-700 bg-ink-850
-            text-ink-300 transition hover:border-accent/50 hover:text-accent">
+          className="dashboard-header-fullscreen">
           <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth={1.6}
             className="h-5 w-5" aria-hidden="true">
             {fs
