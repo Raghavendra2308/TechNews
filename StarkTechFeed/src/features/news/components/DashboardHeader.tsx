@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
-import { useNow } from '../../../shared/hooks/useNow'
 
 const LOCATION_KEY = 'starktechfeed.location.v1'
 
@@ -80,7 +79,6 @@ export function DashboardHeader({
   onLocationChange,
   onLocationPickerReady,
 }: DashboardHeaderProps) {
-  const now = useNow()
   const [fs, setFs] = useState(() => !!document.fullscreenElement)
   const [loc, setLoc] = useState<Loc>(readLoc)
   const [weather, setWeather] = useState<DashboardWeather>({ status: 'loading' })
@@ -257,10 +255,6 @@ export function DashboardHeader({
     else document.documentElement.requestFullscreen().catch(() => {})
   }
 
-  const dateStr = new Intl.DateTimeFormat('en-IN', {
-    weekday:'short', day:'2-digit', month:'short', year:'numeric',
-  }).format(now)
-
   return (
     <header className="dashboard-header">
       <div className="dashboard-header-brand">
@@ -271,15 +265,6 @@ export function DashboardHeader({
       </div>
 
       <div className="dashboard-header-controls">
-        <div className="dashboard-header-pill dashboard-date-pill">
-          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth={1.5}
-            className="h-[1em] w-[1em] text-accent" aria-hidden="true">
-            <rect x="1" y="2" width="16" height="14" rx="2"/>
-            <path d="M12 1v3M6 1v3M1 7h16"/>
-          </svg>
-          <time dateTime={now.toISOString()} title={dateStr}>{dateStr}</time>
-        </div>
-
         <button type="button" onClick={toggleFs}
           aria-label={fs ? 'Exit fullscreen' : 'Enter fullscreen'}
           className="dashboard-header-fullscreen">

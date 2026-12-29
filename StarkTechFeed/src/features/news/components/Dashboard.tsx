@@ -17,6 +17,13 @@ export function Dashboard() {
   const snap = dashboard.snapshot
   const featured = snap?.featuredArticles ?? []
   const trendIds = new Set((snap?.trending ?? []).map(item => item.article.id))
+  const tickerArticles = [
+    ...snap?.latestArticles ?? [],
+    ...(snap?.trending ?? []).map((item) => item.article),
+  ].filter(
+    (item, index, articles) =>
+      articles.findIndex((candidate) => candidate.id === item.id) === index,
+  )
 
   useEffect(() => {
     if (featured.length < 2 || featuredDescriptionScrollable) return
@@ -98,13 +105,7 @@ export function Dashboard() {
       </div>
 
       <LiveTicker
-        articles={[
-          ...snap?.latestArticles ?? [],
-          ...(snap?.trending ?? []).map((item) => item.article),
-        ].filter(
-          (article, index, articles) =>
-            articles.findIndex((candidate) => candidate.id === article.id) === index,
-        )}
+        articles={tickerArticles.length > 0 ? tickerArticles : featured}
       />
     </main>
   )
