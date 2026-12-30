@@ -35,7 +35,9 @@ const compareByPublicationDate = (
   right: NewsArticleCandidate,
 ): number =>
   right.publishedAt.getTime() - left.publishedAt.getTime() ||
-  right.id - left.id
+  (typeof left.id === 'number' && typeof right.id === 'number'
+    ? right.id - left.id
+    : String(right.id).localeCompare(String(left.id)))
 
 export interface NewsSections<T extends NewsArticleCandidate> {
   latestArticles: T[]
