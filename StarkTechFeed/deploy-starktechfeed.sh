@@ -65,9 +65,9 @@ elif [[ -e "$SITE_ENABLED" ]]; then
   die "$SITE_ENABLED already exists and is not a symlink to this site."
 fi
 
-if ss -ltnH 2>/dev/null | awk '{print $4}' | grep -Eq '(^|[.:])8090$' &&
+if ss -ltnH 2>/dev/null | awk '{print $4}' | grep -Eq '(^|[.:])8091$' &&
   [[ "$LINK_WAS_OURS" -ne 1 ]]; then
-  die "Port 8090 is already in use. Choose another port or resolve the existing listener first."
+  die "Port 8091 is already in use. Choose another port or resolve the existing listener first."
 fi
 
 CONFIG_TMP="$(mktemp)"
@@ -86,8 +86,8 @@ trap cleanup EXIT
 cat >"$CONFIG_TMP" <<'NGINX'
 # Managed by deploy-starktechfeed.sh
 server {
-    listen 8090 default_server;
-    listen [::]:8090 default_server;
+    listen 8091 default_server;
+    listen [::]:8091 default_server;
     server_name _;
 
     root /var/www/starktechfeed;
@@ -150,15 +150,15 @@ if ! sudo systemctl reload nginx; then
   die "Nginx reload failed; the previous site config was restored."
 fi
 
-PAGE="$(curl -fsS --max-time 10 http://127.0.0.1:8090/)" ||
-  die "The site did not answer on http://127.0.0.1:8090/."
+PAGE="$(curl -fsS --max-time 10 http://127.0.0.1:8091/)" ||
+  die "The site did not answer on http://127.0.0.1:8091/."
 [[ "$PAGE" == *'id="root"'* ]] ||
   die "Nginx answered, but the React root element was not found."
 
 if command -v ufw >/dev/null 2>&1 && sudo ufw status 2>/dev/null | grep -q 'Status: active'; then
-  warn "UFW is active. Allow TCP port 8090 if this site must be reachable externally."
+  warn "UFW is active. Allow TCP port 8091 if this site must be reachable externally."
 fi
 
-printf 'StarkTechFeed deployed on http://<server-ip>:8090\n'
+printf 'StarkTechFeed deployed on http://<server-ip>:8091\n'
 printf 'Static files: %s\n' "$WEB_DIR"
 printf 'Nginx site: %s\n' "$SITE_AVAILABLE"
