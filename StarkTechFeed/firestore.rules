@@ -1,0 +1,295 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid == '8bWms53RvAaeAdsf2McSGRjiVvC3';
+    }
+
+    function publicSiteAvailable() {
+      return !exists(
+          /databases/$(database)/documents/appSettings/siteMaintenance
+        )
+        || get(
+          /databases/$(database)/documents/appSettings/siteMaintenance
+        ).data.enabled == false;
+    }
+
+    function validSiteMaintenance() {
+      return request.resource.data.keys().hasOnly(['enabled'])
+        && request.resource.data.keys().hasAll(['enabled'])
+        && request.resource.data.enabled is bool;
+    }
+
+    function validNews() {
+      return request.resource.data.keys().hasOnly([
+          'title', 'description', 'url', 'normalizedUrl', 'titleHash',
+          'image', 'publishedAt', 'category', 'sourceName', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'title', 'description', 'url', 'normalizedUrl', 'titleHash',
+          'image', 'publishedAt', 'category', 'sourceName', 'createdAt'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 500
+        && (request.resource.data.description == null
+          || request.resource.data.description is string)
+        && request.resource.data.url is string
+        && request.resource.data.normalizedUrl is string
+        && request.resource.data.titleHash is string
+        && (request.resource.data.image == null
+          || request.resource.data.image is string)
+        && request.resource.data.publishedAt is string
+        && (request.resource.data.category == null
+          || request.resource.data.category is string)
+        && request.resource.data.sourceName is string
+        && request.resource.data.createdAt is string;
+    }
+
+    function validOfficeEvent() {
+      return request.resource.data.keys().hasOnly([
+          'title', 'description', 'eventDate', 'startTime', 'endTime',
+          'category', 'status', 'importFingerprint', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'title', 'description', 'eventDate', 'startTime', 'endTime',
+          'category', 'status', 'importFingerprint', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 200
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 4000
+        && request.resource.data.eventDate is string
+        && request.resource.data.startTime is string
+        && request.resource.data.endTime is string
+        && request.resource.data.category is string
+        && request.resource.data.status in ['DRAFT', 'PUBLISHED']
+        && (request.resource.data.importFingerprint == null
+          || request.resource.data.importFingerprint is string)
+        && request.resource.data.createdAt is string
+        && request.resource.data.updatedAt is string;
+    }
+
+    function validBirthday() {
+      return request.resource.data.keys().hasOnly([
+          'name', 'dateOfBirth', 'department', 'designation', 'photoUrl',
+          'active', 'importFingerprint', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'name', 'dateOfBirth', 'department', 'designation', 'photoUrl',
+          'active', 'importFingerprint', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 200
+        && request.resource.data.dateOfBirth is string
+        && (request.resource.data.department == null
+          || request.resource.data.department is string)
+        && (request.resource.data.designation == null
+          || request.resource.data.designation is string)
+        && (request.resource.data.photoUrl == null
+          || request.resource.data.photoUrl is string)
+        && request.resource.data.active is int
+        && request.resource.data.active in [0, 1]
+        && (request.resource.data.importFingerprint == null
+          || request.resource.data.importFingerprint is string)
+        && request.resource.data.createdAt is string
+        && request.resource.data.updatedAt is string;
+    }
+
+    function validAsset() {
+      return request.resource.data.keys().hasOnly([
+          'kind', 'ownerId', 'originalName', 'mimeType', 'sizeBytes',
+          'imageData', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'kind', 'ownerId', 'originalName', 'mimeType', 'sizeBytes',
+          'imageData', 'createdAt'
+        ])
+        && request.resource.data.kind in ['event-image', 'birthday-photo']
+        && request.resource.data.ownerId is string
+        && request.resource.data.ownerId.size() > 0
+        && request.resource.data.ownerId.size() <= 200
+        && request.resource.data.originalName is string
+        && request.resource.data.originalName.size() > 0
+        && request.resource.data.originalName.size() <= 255
+        && request.resource.data.mimeType == 'image/webp'
+        && request.resource.data.sizeBytes is int
+        && request.resource.data.sizeBytes > 0
+        && request.resource.data.sizeBytes <= 307200
+        && request.resource.data.imageData is string
+        && request.resource.data.imageData.size() <= 420000
+        && request.resource.data.imageData.matches(
+          '^data:image/webp;base64,[A-Za-z0-9+/]+={0,2}$'
+        )
+        && request.resource.data.createdAt is string
+        && request.resource.data.createdAt.size() <= 64;
+    }
+
+    function validSetting(key) {
+      return request.resource.data.keys().hasOnly(['value'])
+        && request.resource.data.keys().hasAll(['value'])
+        && (
+          (key == 'news.refreshMinutes'
+            && request.resource.data.value is int
+            && request.resource.data.value in [15, 30, 60])
+          ||
+          (key == 'news.enabledSources'
+            && request.resource.data.value is list
+            && request.resource.data.value.size() <= 15
+            && request.resource.data.value.hasOnly([
+              'Hacker News', 'Dev.to', 'Rest of World', 'The Register',
+              'CNBC Technology', 'Google Blog', 'NVIDIA Newsroom',
+              'Python Insider', 'Rust Blog', 'Inside Java', 'Spring',
+              'React Releases', 'Express Releases',
+              'Visual Studio Code Releases', 'LLVM Releases'
+            ]))
+          ||
+          (key == 'news.serverEnabledSources'
+            && request.resource.data.value is list
+            && request.resource.data.value.size() <= 23
+            && request.resource.data.value.hasOnly([
+              'Ars Technica', 'The Verge', 'TechCrunch', 'BBC Technology',
+              'The Hindu Technology', 'Apple Newsroom',
+              'Microsoft Official Blog', 'Meta Newsroom', 'OpenAI News',
+              'TypeScript', 'Node.js', 'C++ Stories', 'Angular Blog',
+              'Next.js', 'PostgreSQL', 'Kubernetes Blog', 'GitHub Changelog',
+              'NVIDIA Developer Blog', 'BleepingComputer',
+              'Krebs on Security', 'Android Developers Blog', 'Docker Blog',
+              'AWS News'
+            ]))
+        );
+    }
+
+    function eventIsPublished(ownerId) {
+      return get(
+        /databases/$(database)/documents/officeEvents/$(ownerId)
+      ).data.status == 'PUBLISHED';
+    }
+
+    function birthdayIsActive(ownerId) {
+      return get(
+        /databases/$(database)/documents/birthdays/$(ownerId)
+      ).data.active == 1;
+    }
+
+    match /news/{articleId} {
+      allow read: if isAdmin() || publicSiteAvailable();
+      allow create, update: if isAdmin()
+        && publicSiteAvailable()
+        && validNews();
+      allow delete: if isAdmin() && publicSiteAvailable();
+    }
+
+    match /officeEvents/{eventId} {
+      allow get, list: if isAdmin()
+        || (
+          publicSiteAvailable()
+          && resource.data.status == 'PUBLISHED'
+        );
+      allow create, update: if isAdmin()
+        && publicSiteAvailable()
+        && validOfficeEvent();
+      allow delete: if isAdmin() && publicSiteAvailable();
+    }
+
+    match /birthdays/{birthdayId} {
+      allow get, list: if isAdmin()
+        || (
+          publicSiteAvailable()
+          && resource.data.active == 1
+        );
+      allow create, update: if isAdmin()
+        && publicSiteAvailable()
+        && validBirthday();
+      allow delete: if isAdmin() && publicSiteAvailable();
+    }
+
+    match /assets/{assetId} {
+      allow get, list: if isAdmin()
+        || (
+          publicSiteAvailable()
+          && (
+            (
+              resource.data.kind == 'event-image'
+              && eventIsPublished(resource.data.ownerId)
+            )
+            || (
+              resource.data.kind == 'birthday-photo'
+              && birthdayIsActive(resource.data.ownerId)
+            )
+          )
+        );
+      allow create, update: if isAdmin()
+        && publicSiteAvailable()
+        && validAsset();
+      allow delete: if isAdmin() && publicSiteAvailable();
+    }
+
+    match /appSettings/{key} {
+      allow get, list: if key == 'siteMaintenance'
+        || (
+          key == 'news.autoFetchEnabled'
+          && isAdmin()
+        )
+        || (
+          key in [
+            'news.refreshMinutes',
+            'news.enabledSources',
+            'news.serverEnabledSources'
+          ]
+          && (isAdmin() || publicSiteAvailable())
+        );
+      allow create, update: if isAdmin()
+        && (
+          (
+            key == 'siteMaintenance'
+            && validSiteMaintenance()
+          )
+          || (
+            key == 'news.autoFetchEnabled'
+            && request.resource.data.keys().hasOnly(['value'])
+            && request.resource.data.keys().hasAll(['value'])
+            && request.resource.data.value is bool
+          )
+          || (
+            publicSiteAvailable()
+            && key in [
+              'news.refreshMinutes',
+              'news.enabledSources',
+              'news.serverEnabledSources'
+            ]
+            && validSetting(key)
+          )
+        );
+      allow delete: if isAdmin()
+        && publicSiteAvailable()
+        && key in [
+          'news.refreshMinutes',
+          'news.enabledSources',
+          'news.serverEnabledSources'
+        ];
+    }
+
+    match /sourceRuns/{sourceId} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && publicSiteAvailable()
+        && request.resource.data.keys().hasOnly([
+          'sourceName', 'lastSuccessAt', 'lastError', 'insertedTotal',
+          'lastInserted'
+        ])
+        && request.resource.data.sourceName is string
+        && (request.resource.data.lastSuccessAt == null
+          || request.resource.data.lastSuccessAt is string)
+        && (request.resource.data.lastError == null
+          || request.resource.data.lastError is string)
+        && request.resource.data.insertedTotal is int
+        && request.resource.data.lastInserted is int;
+      allow delete: if isAdmin() && publicSiteAvailable();
+    }
+  }
+}

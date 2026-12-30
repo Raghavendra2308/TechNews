@@ -170,3 +170,34 @@ export const fetchableNewsSources = newsSources.filter(
 export const blockedNewsSources = newsSources.filter(
   (source) => !source.browserFetchable,
 )
+
+export const selectScheduledNewsSources = (
+  browserSourceNames?: readonly string[],
+  serverSourceNames?: readonly string[],
+): NewsSourceConfig[] => {
+  const enabledBrowserNames = new Set(
+    browserSourceNames ?? fetchableNewsSources.map((source) => source.name),
+  )
+  const enabledServerNames = new Set(
+    serverSourceNames ?? blockedNewsSources.map((source) => source.name),
+  )
+  const browserNames = new Set(
+    fetchableNewsSources.map((source) => source.name),
+  )
+  const serverNames = new Set(
+    blockedNewsSources.map((source) => source.name),
+  )
+
+  if ([...enabledBrowserNames].some((name) => !browserNames.has(name))) {
+    throw new Error('Enabled browser news sources include an unknown source.')
+  }
+  if ([...enabledServerNames].some((name) => !serverNames.has(name))) {
+    throw new Error('Enabled server news sources include an unknown source.')
+  }
+
+  return newsSources.filter((source) =>
+    source.browserFetchable
+      ? enabledBrowserNames.has(source.name)
+      : enabledServerNames.has(source.name),
+  )
+}

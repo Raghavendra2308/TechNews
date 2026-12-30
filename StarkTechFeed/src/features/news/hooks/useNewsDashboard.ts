@@ -1,23 +1,25 @@
-import { useQuery } from '@tanstack/react-query'
 import {
   NEWS_PAGE_SIZE,
   NEWS_RETENTION_MS,
 } from '../../../shared/constants/appConfig'
-import { appDb } from '../../../shared/database/db'
-import type { NewsArticleRecord } from '../../../shared/database/schema'
+import type { CloudNewsArticleRecord } from '../../../shared/firebase/cloudSchema'
+import { useFirestoreLiveQuery } from '../../../shared/hooks/useFirestoreLiveQuery'
+import { useCallback, useMemo } from 'react'
 import {
   computeFacets,
-  listRetainedArticles,
   matchesFilters,
   toNewsArticle,
 } from '../repositories/newsRepository'
+import {
+  listRetainedCloudArticles,
+  subscribeRetainedCloudArticles,
+} from '../repositories/newsCloudRepository'
 import { getNewsDateWindow, selectNewsSections } from '../utils/sections'
 import { paginateNewsArticles } from '../utils/deduplication'
 import type {
   NewsArticle,
   NewsDashboardSnapshot,
 } from '../types'
-import { useNewsSync } from './useNewsSync'
 
 export interface NewsDashboardFilters {
   category?: string
@@ -27,7 +29,7 @@ export interface NewsDashboardFilters {
 }
 
 export const buildNewsDashboardSnapshot = (
-  records: NewsArticleRecord[],
+  records: CloudNewsArticleRecord[],
   filters: NewsDashboardFilters,
   now: Date,
 ): NewsDashboardSnapshot => {
@@ -75,44 +77,71 @@ export const buildNewsDashboardSnapshot = (
 }
 
 export const useNewsDashboard = (filters: NewsDashboardFilters) => {
-  const sync = useNewsSync()
-  const syncStamp = sync.dataUpdatedAt
-
-  const snapshotQuery = useQuery({
-    queryKey: [
+  const cutoffIso = useMemo(
+    () => new Date(Date.now() - NEWS_RETENTION_MS).toISOString(),
+    [],
+  )
+  const queryKey = useMemo(
+    () => [
       'news',
       'dashboard',
       filters.category ?? '',
       filters.source ?? '',
       filters.search ?? '',
       filters.page,
-      syncStamp,
+    ] as const,
+    [
+      filters.category,
+      filters.source,
+      filters.search,
+      filters.page,
     ],
-    staleTime: 60_000,
-    refetchInterval: 60_000,
-    refetchOnWindowFocus: false,
-    retry: false,
-    queryFn: async (): Promise<NewsDashboardSnapshot> => {
-      const now = new Date()
-      const cutoffIso = new Date(
-        now.getTime() - NEWS_RETENTION_MS,
-      ).toISOString()
-      const records = await listRetainedArticles(
-        appDb,
+  )
+  const queryFn = useCallback(async (): Promise<NewsDashboardSnapshot> => {
+    const now = new Date()
+    const records = await listRetainedCloudArticles(
+      cutoffIso,
+      now.toISOString(),
+    )
+    return buildNewsDashboardSnapshot(records, filters, now)
+  }, [
+    cutoffIso,
+    filters.category,
+    filters.source,
+    filters.search,
+    filters.page,
+  ])
+  const listen = useCallback(
+    (
+      onSnapshot: (snapshot: NewsDashboardSnapshot) => void,
+      error: (error: Error) => void,
+    ) =>
+      subscribeRetainedCloudArticles(
         cutoffIso,
-        now.toISOString(),
-      )
-      return buildNewsDashboardSnapshot(records, filters, now)
-    },
+        (records) => {
+          const now = new Date()
+          onSnapshot(buildNewsDashboardSnapshot(records, filters, now))
+        },
+        error,
+      ),
+    [
+      cutoffIso,
+      filters.category,
+      filters.source,
+      filters.search,
+      filters.page,
+    ],
+  )
+  const snapshotQuery = useFirestoreLiveQuery(queryKey, queryFn, listen, {
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
   })
 
   return {
-    sync,
     snapshot: snapshotQuery.data,
     isPending: snapshotQuery.isPending,
     isError: snapshotQuery.isError,
     error: snapshotQuery.error,
     refetch: snapshotQuery.refetch,
-    lastUpdated: syncStamp ? new Date(syncStamp) : undefined,
   }
 }

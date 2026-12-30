@@ -8,7 +8,8 @@
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "news:scheduled": "tsx scripts/scheduledNewsIngestion.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.2",
@@ -32,7 +33,10 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.7.0",
     "fake-indexeddb": "^6.2.2",
+    "fast-xml-parser": "^5.12.2",
+    "firebase-admin": "^14.7.0",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.18",
     "typescript": "~5.9.3",
     "vite": "^6.3.5",
     "vitest": "^3.2.4"

@@ -72,6 +72,18 @@ export function Dashboard() {
               <span className="dashboard-spinner" aria-hidden="true" />
               Loading the latest technology news…
             </div>
+          ) : dashboard.isError && !snap ? (
+            <div className="dashboard-news-loading" role="alert">
+              <p>
+                Shared news is temporarily unavailable
+                {dashboard.error instanceof Error
+                  ? `: ${dashboard.error.message}`
+                  : '.'}
+              </p>
+              <button type="button" onClick={() => void dashboard.refetch()}>
+                Try again
+              </button>
+            </div>
           ) : article ? (
             <FeaturedStory
               article={article}
@@ -86,10 +98,10 @@ export function Dashboard() {
               fullBleed
             />
           ) : (
-            <div className="dashboard-news-loading">
-              {dashboard.sync.isFetching
-                ? 'Fetching latest news…'
-                : 'No featured articles with descriptions yet. Refreshes every 30 minutes.'}
+            <div
+              className="dashboard-news-loading"
+            >
+              <p>No recent technology news yet. Scheduled updates will appear here automatically.</p>
             </div>
           )}
         </section>

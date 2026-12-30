@@ -1,5 +1,5 @@
 export interface NewsArticle {
-  id: number
+  id: string | number
   title: string
   description: string | null
   url: string

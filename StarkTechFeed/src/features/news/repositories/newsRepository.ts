@@ -1,5 +1,6 @@
 import type { AppDatabase } from '../../../shared/database/db'
 import type { NewsArticleRecord } from '../../../shared/database/schema'
+import type { CloudNewsArticleRecord } from '../../../shared/firebase/cloudSchema'
 import type { NewsArticle, NewsFacets } from '../types'
 import {
   getExistingArticleKeys,
@@ -11,7 +12,9 @@ export { getExistingArticleKeys, insertArticles }
 
 const DESCRIPTION_PLACEHOLDER = 'Read the full story for details.'
 
-export const toNewsArticle = (record: NewsArticleRecord): NewsArticle => {
+export const toNewsArticle = (
+  record: NewsArticleRecord | CloudNewsArticleRecord,
+): NewsArticle => {
   const description = record.description
     ?.replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
@@ -68,14 +71,14 @@ export const listRetainedArticles = async (
 }
 
 export const computeFacets = (
-  records: NewsArticleRecord[],
+  records: Array<NewsArticleRecord | CloudNewsArticleRecord>,
 ): NewsFacets => ({
   categories: [...new Set(records.map((record) => record.category).filter((category): category is string => Boolean(category)))].sort(),
   sources: [...new Set(records.map((record) => record.sourceName))].sort(),
 })
 
 export const matchesFilters = (
-  record: NewsArticleRecord,
+  record: NewsArticleRecord | CloudNewsArticleRecord,
   filters: { category?: string; source?: string; search?: string },
 ): boolean => {
   if (filters.category && record.category !== filters.category) return false
