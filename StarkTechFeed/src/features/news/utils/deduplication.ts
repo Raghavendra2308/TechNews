@@ -1,7 +1,7 @@
 import { normalizeArticleUrl } from '../../../shared/utils/url'
 
 export interface NewsArticleCandidate {
-  id: number
+  id: string | number
   title: string
   description: string | null
   url: string
@@ -263,7 +263,9 @@ const compareByPublicationDate = (
   right: NewsArticleCandidate,
 ): number =>
   right.publishedAt.getTime() - left.publishedAt.getTime() ||
-  right.id - left.id
+  (typeof left.id === 'number' && typeof right.id === 'number'
+    ? right.id - left.id
+    : String(right.id).localeCompare(String(left.id)))
 
 interface ArticleGroup<T extends NewsArticleCandidate> {
   anchor: PreparedArticle<T>

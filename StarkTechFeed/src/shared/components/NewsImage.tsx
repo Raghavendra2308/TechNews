@@ -5,7 +5,7 @@ import {
 } from '../constants/imageConfig'
 
 export interface NewsImageArticle {
-  id: number
+  id: string | number
   title: string
   category: string | null
   image: string | null
