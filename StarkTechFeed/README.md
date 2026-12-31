@@ -63,6 +63,9 @@ It does not write those fetched articles to Firestore. The former scheduled
 Firestore news-ingestion runner is disabled. Admin-created office events,
 birthdays, and their assets continue to use their existing Firestore
 collections.
+New manual office events require at least one image; event title, description,
+date, and time are optional. Spreadsheet imports keep their required event
+details.
 
 The maintenance flag defaults to disabled when the
 `appSettings/siteMaintenance` document is absent. When enabled, the public app

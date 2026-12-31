@@ -3,8 +3,8 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   OFFICE_EVENT_CATEGORIES,
-  officeEventSchema,
-  type OfficeEventInput,
+  adminOfficeEventSchema,
+  type AdminOfficeEventInput,
 } from '../../schemas/officeEvent.schema'
 import type { CloudOfficeEventRecord } from '../../../../shared/firebase/cloudSchema'
 
@@ -13,7 +13,7 @@ export interface EventFormProps {
   isSaving: boolean
   errorMessage: string
   onCancel: () => void
-  onSave: (input: OfficeEventInput, images: File[]) => Promise<void>
+  onSave: (input: AdminOfficeEventInput, images: File[]) => Promise<void>
 }
 
 export function EventForm({
@@ -31,16 +31,16 @@ export function EventForm({
     handleSubmit,
     watch,
     formState: { errors },
-  } = useForm<OfficeEventInput>({
-    resolver: zodResolver(officeEventSchema),
+  } = useForm<AdminOfficeEventInput>({
+    resolver: zodResolver(adminOfficeEventSchema),
     defaultValues: {
       title: event?.title ?? '',
       description: event?.description ?? '',
       eventDate: event?.eventDate ?? '',
       startTime: event?.startTime ?? '',
       endTime: event?.endTime ?? '',
-      category: (event?.category ?? 'Meeting') as OfficeEventInput['category'],
-      status: (event?.status ?? 'PUBLISHED') as OfficeEventInput['status'],
+      category: (event?.category ?? 'Meeting') as AdminOfficeEventInput['category'],
+      status: (event?.status ?? 'PUBLISHED') as AdminOfficeEventInput['status'],
     },
   })
   const status = watch('status')
@@ -93,13 +93,18 @@ export function EventForm({
         <form
           className="grid gap-4"
           onSubmit={handleSubmit(async (input) => {
+            if (!event && images.length === 0) {
+              setImageError('Choose at least one event image.')
+              return
+            }
             await onSave(input, images)
           })}
         >
           <label className="grid gap-1 text-sm text-ink-200">
-            Event title
+            Event title (optional)
             <input
               {...register('title')}
+              maxLength={200}
               className="rounded-lg border border-line bg-ink-850 px-3 py-2 text-ink-50 outline-none focus:border-accent/60"
             />
             {errors.title && (
@@ -110,9 +115,10 @@ export function EventForm({
           </label>
 
           <label className="grid gap-1 text-sm text-ink-200">
-            Description
+            Description (optional)
             <textarea
               {...register('description')}
+              maxLength={4_000}
               rows={4}
               className="rounded-lg border border-line bg-ink-850 px-3 py-2 text-ink-50 outline-none focus:border-accent/60"
             />
@@ -192,15 +198,20 @@ export function EventForm({
           </div>
 
           <div className="grid gap-1 text-sm text-ink-200">
-            <span>Event image</span>
+            <span>Event image{event ? '' : ' (required)'}</span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
               multiple
+              aria-required={!event}
               onChange={(changeEvent) => {
                 const files = Array.from(changeEvent.target.files ?? [])
                 changeEvent.target.value = ''
                 setImageError('')
+                if (!event && images.length === 0 && files.length === 0) {
+                  setImageError('Choose at least one event image.')
+                  return
+                }
                 if (images.length + files.length > 5) {
                   setImageError('Attach up to 5 images per save.')
                   return
@@ -209,8 +220,10 @@ export function EventForm({
               }}
             />
             <span className="text-xs text-ink-400">
-              JPEG, PNG, or WebP; up to 5 images, 5 MB each. Shared images are
-              resized and compressed to WebP under 300 KB each.
+              {event
+                ? 'JPEG, PNG, or WebP; up to 5 images, 5 MB each.'
+                : 'At least one image is required. JPEG, PNG, or WebP; up to 5 images, 5 MB each.'}{' '}
+              Shared images are resized and compressed to WebP under 300 KB each.
             </span>
             {images.length > 0 && (
               <ul className="grid gap-1 text-xs text-ink-300">

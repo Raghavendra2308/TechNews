@@ -65,7 +65,26 @@ export const officeEventSchema = z
     },
   )
 
+export const adminOfficeEventSchema = z
+  .object({
+    title: z.string().trim().max(200),
+    description: z.string().trim().max(4_000),
+    eventDate: dateString.or(z.literal('')),
+    startTime: timeString.or(z.literal('')),
+    endTime: timeString.or(z.literal('')),
+    category: z.enum(OFFICE_EVENT_CATEGORIES),
+    status: z.enum(['DRAFT', 'PUBLISHED']),
+  })
+  .refine(
+    (value) => !value.startTime || !value.endTime || value.endTime > value.startTime,
+    {
+      message: 'End time must be after the start time',
+      path: ['endTime'],
+    },
+  )
+
 export type OfficeEventInput = z.infer<typeof officeEventSchema>
+export type AdminOfficeEventInput = z.infer<typeof adminOfficeEventSchema>
 
 export const computeOfficeEventFingerprint = (
   event: Pick<

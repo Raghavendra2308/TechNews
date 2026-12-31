@@ -14,7 +14,7 @@ import {
   updateOfficeEvent,
 } from '../../repositories/officeEventCloudRepository'
 import { useAdminOfficeEvents } from '../../hooks/useOfficeEvents'
-import type { OfficeEventInput } from '../../schemas/officeEvent.schema'
+import type { AdminOfficeEventInput } from '../../schemas/officeEvent.schema'
 import { EventForm } from './EventForm'
 import { EventsImportPanel } from './EventsImportPanel'
 
@@ -81,11 +81,15 @@ export function AdminEvents() {
     ).length,
   }
 
-  const saveEvent = async (input: OfficeEventInput, images: File[]) => {
+  const saveEvent = async (input: AdminOfficeEventInput, images: File[]) => {
     setFormError('')
     setNotice('')
     setIsSaving(true)
     try {
+      if (!editing && images.length === 0) {
+        setFormError('Choose at least one event image.')
+        return
+      }
       const invalidImage = images.find((image) => validateImageFile(image))
       if (invalidImage) {
         setFormError(validateImageFile(invalidImage) ?? 'Invalid image file')
@@ -341,7 +345,7 @@ export function AdminEvents() {
                 <div className="min-w-[16ch] flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold text-white transition group-hover:text-cyan-50">
-                      {event.title}
+                      {event.title || 'Image-only event'}
                     </h3>
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
@@ -358,9 +362,11 @@ export function AdminEvents() {
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 line-clamp-2 text-sm text-ink-300">
-                    {event.description}
-                  </p>
+                  {event.description && (
+                    <p className="mt-1 line-clamp-2 text-sm text-ink-300">
+                      {event.description}
+                    </p>
+                  )}
                   <p className="mt-2 text-xs text-ink-400">
                     {[
                       event.eventDate ? formatDate(event.eventDate) : '',
@@ -412,7 +418,11 @@ export function AdminEvents() {
                     className="min-h-9 rounded-xl border border-red-400/20 px-3.5 text-xs font-semibold text-red-200 transition hover:border-red-400/35 hover:bg-red-400/[.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:cursor-wait disabled:opacity-50"
                     disabled={pendingId === event.id}
                     onClick={async () => {
-                      if (!window.confirm(`Delete "${event.title}"?`)) return
+                      if (
+                        !window.confirm(
+                          `Delete "${event.title || 'image-only event'}"?`,
+                        )
+                      ) return
                       setPendingId(event.id)
                       setFormError('')
                       try {

@@ -6,7 +6,10 @@ vi.mock('../../src/features/auth/services/firebaseAuthService', () => ({
 }))
 import * as XLSX from 'xlsx'
 import { createAppDatabase, type AppDatabase } from '../../src/shared/database/db'
-import { officeEventSchema } from '../../src/features/office-events/schemas/officeEvent.schema'
+import {
+  adminOfficeEventSchema,
+  officeEventSchema,
+} from '../../src/features/office-events/schemas/officeEvent.schema'
 import {
   createImportedOfficeEvents,
   createOfficeEvent,
@@ -68,6 +71,21 @@ describe('office event schema', () => {
       }).success,
     ).toBe(false)
     expect(officeEventSchema.safeParse(validInput).success).toBe(true)
+  })
+
+  it('allows blank optional admin event fields while keeping imported event details required', () => {
+    const imageOnlyEvent = {
+      title: '',
+      description: '',
+      eventDate: '',
+      startTime: '',
+      endTime: '',
+      category: 'Other',
+      status: 'PUBLISHED',
+    } as const
+
+    expect(adminOfficeEventSchema.safeParse(imageOnlyEvent).success).toBe(true)
+    expect(officeEventSchema.safeParse(imageOnlyEvent).success).toBe(false)
   })
 })
 

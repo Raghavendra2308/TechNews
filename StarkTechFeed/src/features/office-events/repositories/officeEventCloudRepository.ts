@@ -20,7 +20,9 @@ import type { CloudOfficeEventRecord } from '../../../shared/firebase/cloudSchem
 import { deleteSharedAssetsForOwner } from '../../../shared/firebase/assetsCloudRepository'
 import {
   computeOfficeEventFingerprint,
+  type AdminOfficeEventInput,
   type OfficeEventInput,
+  adminOfficeEventSchema,
   officeEventSchema,
 } from '../schemas/officeEvent.schema'
 import type { OfficeEventStatusValue } from '../../../shared/database/schema'
@@ -145,19 +147,19 @@ const createRecord = async (
 }
 
 export const createOfficeEvent = async (
-  input: OfficeEventInput,
+  input: AdminOfficeEventInput,
 ): Promise<CloudOfficeEventRecord> => {
   await requireCloudAdmin()
-  const parsed = officeEventSchema.parse(input)
+  const parsed = adminOfficeEventSchema.parse(input)
   return createRecord(parsed, null)
 }
 
 export const updateOfficeEvent = async (
   id: string,
-  input: OfficeEventInput,
+  input: AdminOfficeEventInput,
 ): Promise<CloudOfficeEventRecord | null> => {
   await requireCloudAdmin()
-  const parsed = officeEventSchema.parse(input)
+  const parsed = adminOfficeEventSchema.parse(input)
   const reference = documentRef(COLLECTION, id)
   const snapshot = await getDoc(reference)
   if (!snapshot.exists()) return null

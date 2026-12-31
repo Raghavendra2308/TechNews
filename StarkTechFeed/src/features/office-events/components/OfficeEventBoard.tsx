@@ -82,7 +82,7 @@ export function OfficeEventBoard() {
 
   return (
     <aside className="relative h-full min-h-[300px] overflow-hidden rounded-[clamp(18px,1.8vw,30px)] border border-accent/60 bg-ink-900 shadow-[0_18px_60px_rgba(0,0,0,.32),0_0_30px_rgba(34,197,94,.1)]"
-      aria-label={`Upcoming office event: ${event.title}`}>
+      aria-label={`Upcoming office event: ${event.title || 'image post'}`}>
       <div className="absolute inset-0">
         <EventImage eventId={event.id} />
       </div>
@@ -109,10 +109,14 @@ export function OfficeEventBoard() {
 
       <div className="absolute z-10"
         style={{ left: '2.2vw', right: '2.2vw', bottom: hasSchedule ? '12vh' : '5vh' }}>
-        <h2 className="max-w-[22ch] font-display text-[clamp(21px,2vw,36px)] font-bold leading-[1.08] tracking-[-.02em] text-white [text-shadow:0_2px_14px_rgba(0,0,0,.8)]">
-          {event.title}
-        </h2>
-        <span className="mt-4 block h-1 w-16 rounded-full bg-accent shadow-[0_0_14px_rgba(34,197,94,.65)]" aria-hidden="true" />
+        {event.title && (
+          <>
+            <h2 className="max-w-[22ch] font-display text-[clamp(21px,2vw,36px)] font-bold leading-[1.08] tracking-[-.02em] text-white [text-shadow:0_2px_14px_rgba(0,0,0,.8)]">
+              {event.title}
+            </h2>
+            <span className="mt-4 block h-1 w-16 rounded-full bg-accent shadow-[0_0_14px_rgba(34,197,94,.65)]" aria-hidden="true" />
+          </>
+        )}
       </div>
 
       {hasSchedule && (
