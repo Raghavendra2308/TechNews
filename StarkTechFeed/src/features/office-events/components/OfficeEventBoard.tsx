@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { appDb } from '../../../shared/database/db'
-import { listAssets } from '../../../shared/database/assetsRepository'
 import { useAssetUrl } from '../../../shared/hooks/useAssetUrl'
+import { useSharedAssets } from '../../../shared/hooks/useSharedAssets'
 import { EVENT_ROTATION_INTERVAL_MS } from '../../../shared/constants/appConfig'
-import type { OfficeEventRecord } from '../../../shared/database/schema'
-import { listPublishedUpcomingEvents } from '../repositories/officeEventRepository'
+import { useOfficeEvents } from '../hooks/useOfficeEvents'
 
 const CalIcon = () => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}
@@ -38,9 +35,9 @@ const fmtTime = (value: string) => {
   return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${period}`
 }
 
-function EventImage({ eventId }: { eventId: number }) {
-  const assets = useLiveQuery(() => listAssets(appDb, 'event-image', eventId), [eventId])
-  const { url } = useAssetUrl(assets?.[0]?.id ?? null)
+function EventImage({ eventId }: { eventId: string }) {
+  const assets = useSharedAssets('event-image', eventId)
+  const { url } = useAssetUrl(assets.data?.[0]?.imageData)
   if (url) return <img src={url} alt="" className="h-full w-full object-cover" />
   return (
     <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0d2b1a] to-[#060c14]" aria-hidden="true">
@@ -50,9 +47,8 @@ function EventImage({ eventId }: { eventId: number }) {
 }
 
 export function OfficeEventBoard() {
-  const events = useLiveQuery<OfficeEventRecord[]>(
-    () => listPublishedUpcomingEvents(appDb), [],
-  ) ?? []
+  const eventsQuery = useOfficeEvents()
+  const events = eventsQuery.data ?? []
   const [index, setIndex] = useState(0)
 
   useEffect(() => {
@@ -65,6 +61,17 @@ export function OfficeEventBoard() {
     return () => clearInterval(timer)
   }, [events.length])
 
+  if (eventsQuery.isPending) return null
+  if (eventsQuery.isError) {
+    return (
+      <aside
+        className="grid h-full min-h-[120px] place-items-center rounded-2xl border border-red-400/20 bg-ink-900 p-5 text-center text-sm text-red-200"
+        role="status"
+      >
+        Published events are temporarily unavailable.
+      </aside>
+    )
+  }
   if (events.length === 0) return null
 
   const event = events[index < events.length ? index : 0]
@@ -77,7 +84,7 @@ export function OfficeEventBoard() {
     <aside className="relative h-full min-h-[300px] overflow-hidden rounded-[clamp(18px,1.8vw,30px)] border border-accent/60 bg-ink-900 shadow-[0_18px_60px_rgba(0,0,0,.32),0_0_30px_rgba(34,197,94,.1)]"
       aria-label={`Upcoming office event: ${event.title}`}>
       <div className="absolute inset-0">
-        <EventImage eventId={event.id ?? 0} />
+        <EventImage eventId={event.id} />
       </div>
       <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/5 to-black/80" aria-hidden="true" />
       <div className="absolute inset-0 bg-gradient-to-r from-black/25 via-transparent to-black/10" aria-hidden="true" />

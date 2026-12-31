@@ -1,14 +1,13 @@
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { appDb } from '../../../../shared/database/db'
 import type { ImportPreview } from '../../../../shared/utils/importWorkbook'
 import { ImportPreviewTable } from '../../../office-events/components/admin/ImportPreviewTable'
 import {
   BIRTHDAYS_QUERY_KEYS,
   createImportedBirthdays,
-} from '../../repositories/birthdayRepository'
+} from '../../repositories/birthdayCloudRepository'
 import type { BirthdayInput } from '../../schemas/birthday.schema'
-import { buildBirthdayImportPreview } from '../../services/birthdayImport'
+import { buildBirthdayCloudImportPreview } from '../../services/birthdayImport'
 
 export function BirthdaysImportPanel() {
   const queryClient = useQueryClient()
@@ -48,9 +47,9 @@ export function BirthdaysImportPanel() {
               setError('')
               setSummary('')
               try {
-                setPreview(await buildBirthdayImportPreview(appDb, file))
+                setPreview(await buildBirthdayCloudImportPreview(file))
               } catch {
-                setError('The file could not be read.')
+                setError('The file could not be read from the shared store.')
               } finally {
                 setBusy(false)
               }
@@ -90,10 +89,7 @@ export function BirthdaysImportPanel() {
                 setBusy(true)
                 setError('')
                 try {
-                  const created = await createImportedBirthdays(
-                    appDb,
-                    preview.valid,
-                  )
+                  const created = await createImportedBirthdays(preview.valid)
                   setSummary(
                     `Import finished: ${created} record(s) created, ${
                       preview.valid.length - created
@@ -107,7 +103,7 @@ export function BirthdaysImportPanel() {
                     queryKey: BIRTHDAYS_QUERY_KEYS.today.slice(0, 1),
                   })
                 } catch {
-                  setError('Import failed while writing to the local database.')
+                  setError('Import failed while writing to the shared store.')
                 } finally {
                   setBusy(false)
                 }

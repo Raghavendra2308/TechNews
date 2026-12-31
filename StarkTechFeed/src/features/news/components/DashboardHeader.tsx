@@ -1,11 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { z } from 'zod'
+import { WeatherLocationPicker } from './WeatherLocationPicker'
+import type { ResolvedLocation } from '../services/locationCatalog'
 
 const LOCATION_KEY = 'starktechfeed.location.v1'
 
+type ReadyLocation = {
+  city: string
+  label: string
+  source: 'device' | 'manual'
+  lat?: number
+  lon?: number
+  state?: string
+  country?: string
+  countryCode?: string
+}
+
 type Loc =
   | { status: 'loading' }
-  | { status: 'ready'; city: string; source: 'device' | 'manual'; lat?: number; lon?: number }
+  | ({ status: 'ready' } & ReadyLocation)
   | { status: 'error'; message: string }
 
 export type DashboardWeather =
@@ -65,14 +79,29 @@ const readLoc = (): Loc => {
   try {
     const raw = localStorage.getItem(LOCATION_KEY)
     if (!raw) return { status: 'loading' }
-    const p = JSON.parse(raw) as { city?: unknown; source?: unknown }
-    if (typeof p.city !== 'string' || (p.source !== 'device' && p.source !== 'manual'))
+    const p = JSON.parse(raw) as Record<string, unknown>
+    if (
+      typeof p.city !== 'string' ||
+      (p.source !== 'device' && p.source !== 'manual')
+    ) {
       return { status: 'loading' }
-    return { status: 'ready', city: p.city.trim(), source: p.source }
+    }
+    return {
+      status: 'ready',
+      city: p.city.trim(),
+      label: typeof p.label === 'string' ? p.label : p.city.trim(),
+      source: p.source,
+      lat: typeof p.lat === 'number' && Number.isFinite(p.lat) ? p.lat : undefined,
+      lon: typeof p.lon === 'number' && Number.isFinite(p.lon) ? p.lon : undefined,
+      state: typeof p.state === 'string' ? p.state : undefined,
+      country: typeof p.country === 'string' ? p.country : undefined,
+      countryCode: typeof p.countryCode === 'string' ? p.countryCode : undefined,
+    }
   } catch { return { status: 'loading' } }
 }
-const saveLoc = (city: string, source: 'device' | 'manual') =>
-  localStorage.setItem(LOCATION_KEY, JSON.stringify({ city, source }))
+
+const saveLoc = (location: ReadyLocation) =>
+  localStorage.setItem(LOCATION_KEY, JSON.stringify(location))
 
 export function DashboardHeader({
   onWeatherChange,
@@ -82,6 +111,7 @@ export function DashboardHeader({
   const [fs, setFs] = useState(() => !!document.fullscreenElement)
   const [loc, setLoc] = useState<Loc>(readLoc)
   const [weather, setWeather] = useState<DashboardWeather>({ status: 'loading' })
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false)
   const reqId = useRef(0)
 
   useEffect(() => {
@@ -89,7 +119,7 @@ export function DashboardHeader({
   }, [onWeatherChange, weather])
 
   useEffect(() => {
-    onLocationChange(loc.status === 'ready' ? loc.city : '')
+    onLocationChange(loc.status === 'ready' ? loc.label : '')
   }, [loc, onLocationChange])
 
   /* Fullscreen listener */
@@ -100,11 +130,15 @@ export function DashboardHeader({
   }, [])
 
   /* Geolocation */
-  const geoLocate = useCallback(() => {
+  const geoLocate = useCallback((onSuccess?: () => void) => {
     const id = ++reqId.current
     const ok = () => id === reqId.current
     if (!window.isSecureContext || !navigator.geolocation) {
-      setLoc({ status: 'error', message: 'Unavailable' }); return
+      setLoc({
+        status: 'error',
+        message: 'Current location is unavailable in this browser.',
+      })
+      return
     }
     setLoc({ status: 'loading' })
     navigator.geolocation.getCurrentPosition(
@@ -114,29 +148,74 @@ export function DashboardHeader({
           format:'jsonv2', lat: String(pos.coords.latitude),
           lon: String(pos.coords.longitude), zoom:'10', addressdetails:'1',
         })
-        fetch(`https://nominatim.openstreetmap.org/reverse?${q}`, { headers:{'Accept-Language':navigator.language} })
-          .then(r => r.json())
+        fetch(`https://nominatim.openstreetmap.org/reverse?${q}`, {
+          headers: { 'Accept-Language': navigator.language },
+        })
+          .then((response) => {
+            if (!response.ok) throw new Error('Current location lookup failed.')
+            return response.json()
+          })
           .then((d: { address?: Record<string,unknown> }) => {
             if (!ok()) return
             const a = d.address ?? {}
-            const city = ['city','town','village','municipality','county']
+            const city = ['city', 'town', 'village', 'municipality', 'county']
               .map(k => a[k]).find((v): v is string => typeof v === 'string' && !!v.trim())?.trim()
             const state = typeof a.state === 'string' ? a.state.trim() : ''
-            const label = city && state && city.toLowerCase() !== state.toLowerCase()
-              ? `${city}, ${state}` : city || state
-            if (!label) { setLoc({ status:'error', message:'Not found' }); return }
-            saveLoc(label, 'device')
-            setLoc({
-              status: 'ready',
-              city: label,
+            const country = typeof a.country === 'string' ? a.country.trim() : ''
+            const countryCode = typeof a.country_code === 'string'
+              ? a.country_code.toUpperCase()
+              : ''
+            const parts = [city, state, country].filter(
+              (part, index, values) =>
+                !!part && values.findIndex(
+                  (candidate) =>
+                    candidate?.toLowerCase() === part.toLowerCase(),
+                ) === index,
+            )
+            const label = parts.join(', ')
+            if (!label) {
+              setLoc({
+                status: 'error',
+                message: 'Could not identify a city for your current location.',
+              })
+              return
+            }
+            const nextLocation: ReadyLocation = {
+              city: city ?? state ?? country,
+              label,
               source: 'device',
               lat: pos.coords.latitude,
               lon: pos.coords.longitude,
+              state,
+              country,
+              countryCode,
+            }
+            saveLoc(nextLocation)
+            setLoc({
+              status: 'ready',
+              ...nextLocation,
             })
+            onSuccess?.()
           })
-          .catch(() => { if (ok()) setLoc({ status:'error', message:'Failed' }) })
+          .catch((error: unknown) => {
+            if (ok()) {
+              setLoc({
+                status: 'error',
+                message: error instanceof Error
+                  ? error.message
+                  : 'Current location lookup failed.',
+              })
+            }
+          })
       },
-      () => { if (ok()) setLoc({ status:'error', message:'Denied' }) },
+      () => {
+        if (ok()) {
+          setLoc({
+            status: 'error',
+            message: 'Location permission was denied. Choose a city from the lists instead.',
+          })
+        }
+      },
       { enableHighAccuracy:false, timeout:12_000 },
     )
   }, [])
@@ -147,38 +226,32 @@ export function DashboardHeader({
     return () => clearTimeout(t)
   }, [loc.status, geoLocate])
 
-  const pickCity = useCallback(() => {
-    const cur = loc.status === 'ready' ? loc.city : ''
-    const entered = prompt('Enter city (blank = auto-detect)', cur)
-    if (entered === null) return
-    const city = entered.trim()
-    if (!city) { geoLocate(); return }
-    const id = ++reqId.current
-    setLoc({ status: 'loading' })
-    const q = new URLSearchParams({ name: city, count: '1', language: 'en', format: 'json' })
-    fetch(`https://geocoding-api.open-meteo.com/v1/search?${q}`)
-      .then((response) => response.json())
-      .then((payload: unknown) => {
-        if (id !== reqId.current) return
-        const parsed = geocodingResponseSchema.safeParse(payload)
-        const result = parsed.success ? parsed.data.results?.[0] : undefined
-        if (!result) {
-          setLoc({ status: 'error', message: 'City not found' })
-          return
-        }
-        saveLoc(result.name, 'manual')
-        setLoc({
-          status: 'ready',
-          city: result.name,
-          source: 'manual',
-          lat: result.latitude,
-          lon: result.longitude,
-        })
-      })
-      .catch(() => {
-        if (id === reqId.current) setLoc({ status: 'error', message: 'Location failed' })
-      })
-  }, [loc, geoLocate])
+  const pickCity = useCallback(() => setLocationPickerOpen(true), [])
+
+  const selectLocation = useCallback((location: ResolvedLocation) => {
+    reqId.current += 1
+    const label = [location.city, location.state, location.country]
+      .filter((part, index, values) =>
+        values.findIndex(
+          (candidate) =>
+            candidate.toLowerCase() === part.toLowerCase(),
+        ) === index,
+      )
+      .join(', ')
+    const nextLocation: ReadyLocation = {
+      city: location.city,
+      label,
+      source: 'manual',
+      lat: location.latitude,
+      lon: location.longitude,
+      state: location.state,
+      country: location.country,
+      countryCode: location.countryCode,
+    }
+    saveLoc(nextLocation)
+    setLoc({ status: 'ready', ...nextLocation })
+    setLocationPickerOpen(false)
+  }, [])
 
   useEffect(() => {
     onLocationPickerReady(pickCity)
@@ -256,26 +329,42 @@ export function DashboardHeader({
   }
 
   return (
-    <header className="dashboard-header">
-      <div className="dashboard-header-brand">
-        <a href="/" aria-label="StarKTechFeed">
-          <img src="/techfeed-logo.svg" alt="TechFeed"
-            className="dashboard-brand-logo" />
-        </a>
-      </div>
+    <>
+      <header className="dashboard-header">
+        <div className="dashboard-header-brand">
+          <a href="/" aria-label="StarKTechFeed">
+            <img src="/techfeed-logo.svg" alt="TechFeed"
+              className="dashboard-brand-logo" />
+          </a>
+        </div>
 
-      <div className="dashboard-header-controls">
-        <button type="button" onClick={toggleFs}
-          aria-label={fs ? 'Exit fullscreen' : 'Enter fullscreen'}
-          className="dashboard-header-fullscreen">
-          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth={1.6}
-            className="h-5 w-5" aria-hidden="true">
-            {fs
-              ? <path d="M7 2v5H2M11 2v5h5M16 11h-5v5M7 16v-5H2"/>
-              : <path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/>}
-          </svg>
-        </button>
-      </div>
-    </header>
+        <div className="dashboard-header-controls">
+          <button type="button" onClick={toggleFs}
+            aria-label={fs ? 'Exit fullscreen' : 'Enter fullscreen'}
+            className="dashboard-header-fullscreen">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth={1.6}
+              className="h-5 w-5" aria-hidden="true">
+              {fs
+                ? <path d="M7 2v5H2M11 2v5h5M16 11h-5v5M7 16v-5H2"/>
+                : <path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/>}
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      {locationPickerOpen && createPortal(
+        <WeatherLocationPicker
+          initialCountryCode={loc.status === 'ready' ? loc.countryCode : ''}
+          initialState={loc.status === 'ready' ? loc.state : ''}
+          initialCity={loc.status === 'ready' ? loc.city : ''}
+          detectingLocation={loc.status === 'loading'}
+          detectionError={loc.status === 'error' ? loc.message : undefined}
+          onDetectLocation={() => geoLocate(() => setLocationPickerOpen(false))}
+          onClose={() => setLocationPickerOpen(false)}
+          onSelect={selectLocation}
+        />,
+        document.body,
+      )}
+    </>
   )
 }

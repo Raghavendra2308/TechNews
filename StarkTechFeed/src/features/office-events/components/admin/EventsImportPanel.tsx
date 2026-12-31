@@ -1,14 +1,13 @@
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { appDb } from '../../../../shared/database/db'
 import type { ImportPreview } from '../../../../shared/utils/importWorkbook'
 import {
-  buildOfficeEventImportPreview,
+  buildOfficeEventCloudImportPreview,
 } from '../../services/officeEventImport'
 import {
   createImportedOfficeEvents,
   OFFICE_EVENTS_QUERY_KEYS,
-} from '../../repositories/officeEventRepository'
+} from '../../repositories/officeEventCloudRepository'
 import type { OfficeEventInput } from '../../schemas/officeEvent.schema'
 import { ImportPreviewTable } from './ImportPreviewTable'
 
@@ -59,9 +58,9 @@ export function EventsImportPanel() {
               setError('')
               setSummary('')
               try {
-                setPreview(await buildOfficeEventImportPreview(appDb, file))
+                setPreview(await buildOfficeEventCloudImportPreview(file))
               } catch {
-                setError('The file could not be read.')
+                setError('The file could not be read from the shared store.')
               } finally {
                 setBusy(false)
               }
@@ -101,10 +100,7 @@ export function EventsImportPanel() {
                 setBusy(true)
                 setError('')
                 try {
-                  const created = await createImportedOfficeEvents(
-                    appDb,
-                    preview.valid,
-                  )
+                  const created = await createImportedOfficeEvents(preview.valid)
                   setSummary(
                     `Import finished: ${created} event(s) created, ${
                       preview.valid.length - created
@@ -113,7 +109,7 @@ export function EventsImportPanel() {
                   setPreview(null)
                   await invalidate()
                 } catch {
-                  setError('Import failed while writing to the local database.')
+                  setError('Import failed while writing to the shared store.')
                 } finally {
                   setBusy(false)
                 }

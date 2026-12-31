@@ -1,25 +1,38 @@
+import { useQuery } from '@tanstack/react-query'
 import {
-  NEWS_PAGE_SIZE,
   NEWS_RETENTION_MS,
+  NEWS_PAGE_SIZE,
+  NEWS_POLL_INTERVAL_MS,
 } from '../../../shared/constants/appConfig'
-import type { CloudNewsArticleRecord } from '../../../shared/firebase/cloudSchema'
-import { useFirestoreLiveQuery } from '../../../shared/hooks/useFirestoreLiveQuery'
-import { useCallback, useMemo } from 'react'
+import { useMemo } from 'react'
 import {
   computeFacets,
+  mergeNewsArticlesByUrl,
   matchesFilters,
   toNewsArticle,
 } from '../repositories/newsRepository'
-import {
-  listRetainedCloudArticles,
-  subscribeRetainedCloudArticles,
-} from '../repositories/newsCloudRepository'
+import { listRetainedCloudArticles } from '../repositories/newsCloudRepository'
+import { fetchWorkerNewsArticles } from '../services/newsWorkerApi'
 import { getNewsDateWindow, selectNewsSections } from '../utils/sections'
 import { paginateNewsArticles } from '../utils/deduplication'
 import type {
   NewsArticle,
   NewsDashboardSnapshot,
 } from '../types'
+
+const fetchDashboardNews = async (): Promise<NewsArticle[]> => {
+  const now = new Date()
+  const cutoff = new Date(now.getTime() - NEWS_RETENTION_MS)
+  const [workerArticles, cloudRecords] = await Promise.all([
+    fetchWorkerNewsArticles(),
+    listRetainedCloudArticles(cutoff.toISOString(), now.toISOString()),
+  ])
+  const firestoreArticles = cloudRecords.map((record) =>
+    toNewsArticle({ ...record, id: `firestore:${record.id}` }),
+  )
+
+  return mergeNewsArticlesByUrl(firestoreArticles, workerArticles)
+}
 
 export interface NewsDashboardFilters {
   category?: string
@@ -29,20 +42,29 @@ export interface NewsDashboardFilters {
 }
 
 export const buildNewsDashboardSnapshot = (
-  records: CloudNewsArticleRecord[],
+  records: NewsArticle[],
   filters: NewsDashboardFilters,
   now: Date,
 ): NewsDashboardSnapshot => {
-  const facets = computeFacets(records)
-  const filtered = records.filter((record) =>
+  const nowMs = now.getTime()
+  const cutoff = nowMs - NEWS_RETENTION_MS
+  const recent = records.filter((record) => {
+    const publishedAt = Date.parse(record.publishedAt)
+    return Number.isFinite(publishedAt) && publishedAt >= cutoff && publishedAt <= nowMs
+  })
+  const facets = computeFacets(recent)
+  const filtered = recent.filter((record) =>
     matchesFilters(record, {
       category: filters.category,
       source: filters.source,
       search: filters.search,
     }),
   )
-  const articles: NewsArticle[] = filtered.map(toNewsArticle)
-  const candidates = articles.map((article) => ({
+  const allRecentArticles = [...filtered].sort(
+    (left, right) =>
+      Date.parse(right.publishedAt) - Date.parse(left.publishedAt),
+  )
+  const candidates = filtered.map((article) => ({
     ...article,
     publishedAt: new Date(article.publishedAt),
   }))
@@ -58,6 +80,7 @@ export const buildNewsDashboardSnapshot = (
   )
 
   return {
+    allRecentArticles,
     featuredArticles: sections.featuredArticles.map((candidate) => ({
       ...candidate,
       publishedAt: candidate.publishedAt.toISOString(),
@@ -77,71 +100,35 @@ export const buildNewsDashboardSnapshot = (
 }
 
 export const useNewsDashboard = (filters: NewsDashboardFilters) => {
-  const cutoffIso = useMemo(
-    () => new Date(Date.now() - NEWS_RETENTION_MS).toISOString(),
-    [],
-  )
-  const queryKey = useMemo(
-    () => [
-      'news',
-      'dashboard',
-      filters.category ?? '',
-      filters.source ?? '',
-      filters.search ?? '',
-      filters.page,
-    ] as const,
-    [
-      filters.category,
-      filters.source,
-      filters.search,
-      filters.page,
-    ],
-  )
-  const queryFn = useCallback(async (): Promise<NewsDashboardSnapshot> => {
-    const now = new Date()
-    const records = await listRetainedCloudArticles(
-      cutoffIso,
-      now.toISOString(),
+  const articlesQuery = useQuery({
+    queryKey: ['news', 'dashboard-feed'],
+    queryFn: fetchDashboardNews,
+    staleTime: NEWS_POLL_INTERVAL_MS,
+    refetchOnMount: 'always',
+    refetchInterval: NEWS_POLL_INTERVAL_MS,
+    refetchIntervalInBackground: true,
+    retry: false,
+  })
+  const snapshot = useMemo(() => {
+    if (!articlesQuery.data) return undefined
+    return buildNewsDashboardSnapshot(
+      articlesQuery.data,
+      filters,
+      new Date(),
     )
-    return buildNewsDashboardSnapshot(records, filters, now)
   }, [
-    cutoffIso,
+    articlesQuery.data,
     filters.category,
     filters.source,
     filters.search,
     filters.page,
   ])
-  const listen = useCallback(
-    (
-      onSnapshot: (snapshot: NewsDashboardSnapshot) => void,
-      error: (error: Error) => void,
-    ) =>
-      subscribeRetainedCloudArticles(
-        cutoffIso,
-        (records) => {
-          const now = new Date()
-          onSnapshot(buildNewsDashboardSnapshot(records, filters, now))
-        },
-        error,
-      ),
-    [
-      cutoffIso,
-      filters.category,
-      filters.source,
-      filters.search,
-      filters.page,
-    ],
-  )
-  const snapshotQuery = useFirestoreLiveQuery(queryKey, queryFn, listen, {
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-  })
 
   return {
-    snapshot: snapshotQuery.data,
-    isPending: snapshotQuery.isPending,
-    isError: snapshotQuery.isError,
-    error: snapshotQuery.error,
-    refetch: snapshotQuery.refetch,
+    snapshot,
+    isPending: articlesQuery.isPending,
+    isError: articlesQuery.isError,
+    error: articlesQuery.error,
+    refetch: articlesQuery.refetch,
   }
 }

@@ -1,7 +1,4 @@
-import {
-  categoryFallbackImages,
-  GLOBAL_FALLBACK_IMAGE,
-} from '../../../shared/constants/imageConfig'
+import { getCategoryFallbackImage } from '../../../shared/constants/imageConfig'
 
 const VALID_IMAGE_PROTOCOL = /^https?:\/\//i
 
@@ -25,12 +22,5 @@ export const selectNewsImage = (
   const image = originalImage?.trim()
   if (image && isValidOriginalImage(image)) return image
 
-  const images = categoryFallbackImages[category]
-  if (!images?.length) return GLOBAL_FALLBACK_IMAGE
-
-  let hash = 0
-  for (const character of stableKey) {
-    hash = ((hash << 5) - hash + character.charCodeAt(0)) | 0
-  }
-  return images[Math.abs(hash) % images.length]
+  return getCategoryFallbackImage(category, stableKey)
 }

@@ -78,4 +78,25 @@ describe('dashboard sections', () => {
 
     expect(sections.featuredArticles.map(({ id }) => id)).toEqual([1])
   })
+
+  it('uses the Worker category as a technology signal when the text lacks keywords', () => {
+    const now = new Date('2026-01-02T15:00:00')
+    const workerArticle = {
+      ...article(
+        1,
+        'Australian supermarket giant Woolworths says cyber-attack cost it $647m',
+        new Date('2026-01-02T10:00:00'),
+        'BBC Technology',
+        'The retailer shut down its website after hackers gained access to its systems.',
+      ),
+      category: 'Cybersecurity',
+    }
+
+    const sections = selectNewsSections(
+      [workerArticle],
+      getNewsDateWindow(now),
+    )
+
+    expect(sections.featuredArticles.map(({ id }) => id)).toEqual([1])
+  })
 })

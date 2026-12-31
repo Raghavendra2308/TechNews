@@ -28,6 +28,7 @@ export interface NewsPagination {
 }
 
 export interface NewsDashboardSnapshot {
+  allRecentArticles: NewsArticle[]
   featuredArticles: NewsArticle[]
   latestArticles: NewsArticle[]
   latestPageItems: NewsArticle[]

@@ -17,13 +17,6 @@ export function Dashboard() {
   const snap = dashboard.snapshot
   const featured = snap?.featuredArticles ?? []
   const trendIds = new Set((snap?.trending ?? []).map(item => item.article.id))
-  const tickerArticles = [
-    ...snap?.latestArticles ?? [],
-    ...(snap?.trending ?? []).map((item) => item.article),
-  ].filter(
-    (item, index, articles) =>
-      articles.findIndex((candidate) => candidate.id === item.id) === index,
-  )
 
   useEffect(() => {
     if (featured.length < 2 || featuredDescriptionScrollable) return
@@ -101,7 +94,7 @@ export function Dashboard() {
             <div
               className="dashboard-news-loading"
             >
-              <p>No recent technology news yet. Scheduled updates will appear here automatically.</p>
+              <p>No recent technology headlines are available from the Worker feed right now.</p>
             </div>
           )}
         </section>
@@ -117,7 +110,7 @@ export function Dashboard() {
       </div>
 
       <LiveTicker
-        articles={tickerArticles.length > 0 ? tickerArticles : featured}
+        articles={snap?.allRecentArticles ?? []}
       />
     </main>
   )

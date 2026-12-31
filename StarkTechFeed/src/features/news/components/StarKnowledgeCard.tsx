@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { appDb } from '../../../shared/database/db'
-import { listAssets } from '../../../shared/database/assetsRepository'
 import { useAssetUrl } from '../../../shared/hooks/useAssetUrl'
-import { listPublishedUpcomingEvents } from '../../office-events/repositories/officeEventRepository'
+import { useSharedAssets } from '../../../shared/hooks/useSharedAssets'
+import { useOfficeEvents } from '../../office-events/hooks/useOfficeEvents'
 
 const ADMIN_EVENT_ROTATION_MS = 30_000
 
@@ -22,7 +20,8 @@ const formatEventTime = (value: string): string => {
 }
 
 export function StarKnowledgeCard() {
-  const events = useLiveQuery(() => listPublishedUpcomingEvents(appDb), []) ?? []
+  const eventsQuery = useOfficeEvents()
+  const events = eventsQuery.data ?? []
   const [eventIndex, setEventIndex] = useState(0)
 
   useEffect(() => {
@@ -40,11 +39,10 @@ export function StarKnowledgeCard() {
 
   const event = events[eventIndex]
   const eventId = event?.id ?? null
-  const assets = useLiveQuery(
-    () => eventId === null ? Promise.resolve([]) : listAssets(appDb, 'event-image', eventId),
-    [eventId],
-  ) ?? []
-  const { url: eventImageUrl } = useAssetUrl(assets[assets.length - 1]?.id ?? null)
+  const assets = useSharedAssets('event-image', eventId)
+  const { url: eventImageUrl } = useAssetUrl(
+    assets.data?.[assets.data.length - 1]?.imageData,
+  )
   const eventDate = event?.eventDate ? formatEventDate(event.eventDate) : ''
   const eventTime = event
     ? [event.startTime, event.endTime].filter(Boolean).map(formatEventTime).join(' – ')
@@ -71,9 +69,17 @@ export function StarKnowledgeCard() {
           <h2>{event?.title ?? 'No upcoming office events'}</h2>
           <span aria-hidden="true" />
           <p className="star-knowledge-description">
-            {event?.description ?? 'Published events will appear here.'}
+            {eventsQuery.isError
+              ? 'Published events are temporarily unavailable.'
+              : eventsQuery.isPending
+                ? 'Loading published events…'
+                : event?.description ?? 'Published events will appear here.'}
           </p>
           {schedule && <p className="star-knowledge-schedule">{schedule}</p>}
+        </div>
+        <div className="star-knowledge-accent-rods" aria-hidden="true">
+          <span />
+          <span />
         </div>
       </aside>
     </div>

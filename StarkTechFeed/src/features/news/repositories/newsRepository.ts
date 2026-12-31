@@ -2,6 +2,7 @@ import type { AppDatabase } from '../../../shared/database/db'
 import type { NewsArticleRecord } from '../../../shared/database/schema'
 import type { CloudNewsArticleRecord } from '../../../shared/firebase/cloudSchema'
 import type { NewsArticle, NewsFacets } from '../types'
+import { normalizeArticleUrl } from '../../../shared/utils/url'
 import {
   getExistingArticleKeys,
   insertArticles,
@@ -32,6 +33,22 @@ export const toNewsArticle = (
     category: record.category,
     sourceName: record.sourceName,
   }
+}
+
+export const mergeNewsArticlesByUrl = (
+  preferredArticles: readonly NewsArticle[],
+  additionalArticles: readonly NewsArticle[],
+): NewsArticle[] => {
+  const seenUrls = new Set<string>()
+  return [...preferredArticles, ...additionalArticles].filter((article) => {
+    const normalizedUrl = normalizeArticleUrl(article.url)
+    const key = normalizedUrl
+      ? `url:${normalizedUrl}`
+      : `id:${article.id}`
+    if (seenUrls.has(key)) return false
+    seenUrls.add(key)
+    return true
+  })
 }
 
 export const countNews = (database: AppDatabase): Promise<number> =>
@@ -71,14 +88,14 @@ export const listRetainedArticles = async (
 }
 
 export const computeFacets = (
-  records: Array<NewsArticleRecord | CloudNewsArticleRecord>,
+  records: Array<Pick<NewsArticle, 'category' | 'sourceName'>>,
 ): NewsFacets => ({
   categories: [...new Set(records.map((record) => record.category).filter((category): category is string => Boolean(category)))].sort(),
   sources: [...new Set(records.map((record) => record.sourceName))].sort(),
 })
 
 export const matchesFilters = (
-  record: NewsArticleRecord | CloudNewsArticleRecord,
+  record: Pick<NewsArticle, 'title' | 'description' | 'category' | 'sourceName'>,
   filters: { category?: string; source?: string; search?: string },
 ): boolean => {
   if (filters.category && record.category !== filters.category) return false

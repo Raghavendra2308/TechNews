@@ -3,7 +3,7 @@ import { toPlainText } from '../../../shared/utils/text'
 
 export function LiveTicker({ articles }: { articles: NewsArticle[] }) {
   if (articles.length === 0) return null
-  const items = articles.slice(0, 12)
+  const items = articles
   const dur = `${Math.max(items.length * 7, 40)}s`
 
   return (

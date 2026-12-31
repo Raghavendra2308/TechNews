@@ -1,33 +1,29 @@
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { appDb } from '../../../../shared/database/db'
-import type { BirthdayRecord } from '../../../../shared/database/schema'
-import { addAsset, validateImageFile } from '../../../../shared/database/assetsRepository'
+import { useQueryClient } from '@tanstack/react-query'
+import type { CloudBirthdayRecord } from '../../../../shared/firebase/cloudSchema'
+import { addSharedAsset } from '../../../../shared/firebase/assetsCloudRepository'
+import { validateImageFile } from '../../../../shared/database/assetsRepository'
 import {
   BIRTHDAYS_QUERY_KEYS,
   createBirthday,
   deleteBirthday,
-  listAdminBirthdays,
   updateBirthday,
-} from '../../repositories/birthdayRepository'
+} from '../../repositories/birthdayCloudRepository'
+import { useAdminBirthdays } from '../../hooks/useTodaysBirthdays'
 import type { BirthdayInput } from '../../schemas/birthday.schema'
 import { BirthdayForm } from './BirthdayForm'
 import { BirthdaysImportPanel } from './BirthdaysImportPanel'
 
 export function AdminBirthdays() {
   const queryClient = useQueryClient()
-  const [editing, setEditing] = useState<BirthdayRecord | null>(null)
+  const [editing, setEditing] = useState<CloudBirthdayRecord | null>(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [notice, setNotice] = useState('')
+  const [operationError, setOperationError] = useState('')
 
-  const birthdaysQuery = useQuery({
-    queryKey: BIRTHDAYS_QUERY_KEYS.admin,
-    queryFn: () => listAdminBirthdays(appDb),
-    staleTime: 30_000,
-    retry: false,
-  })
+  const birthdaysQuery = useAdminBirthdays()
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({
@@ -51,14 +47,15 @@ export function AdminBirthdays() {
         }
       }
       const saved = editing?.id
-        ? await updateBirthday(appDb, editing.id, input)
-        : await createBirthday(appDb, input)
+        ? await updateBirthday(editing.id, input)
+        : await createBirthday(input)
       if (!saved?.id) {
         setFormError('The birthday record could not be saved.')
         return
       }
+      setEditing(saved)
       if (photo) {
-        await addAsset(appDb, {
+        await addSharedAsset({
           kind: 'birthday-photo',
           ownerId: saved.id,
           file: photo,
@@ -68,8 +65,12 @@ export function AdminBirthdays() {
       setEditing(null)
       setNotice('Birthday record saved.')
       await invalidate()
-    } catch {
-      setFormError('The birthday record could not be saved.')
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : 'The birthday record could not be saved to the shared store.',
+      )
     } finally {
       setIsSaving(false)
     }
@@ -106,11 +107,29 @@ export function AdminBirthdays() {
             {notice}
           </p>
         )}
+        {operationError && (
+          <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200" role="alert">
+            {operationError}
+          </p>
+        )}
 
         {birthdaysQuery.isPending ? (
           <p className="text-sm text-ink-400" role="status">
             Loading birthdays…
           </p>
+        ) : birthdaysQuery.isError ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4">
+            <p className="text-sm text-red-200">
+              {birthdaysQuery.error?.message ?? 'Shared birthdays could not be loaded.'}
+            </p>
+            <button
+              type="button"
+              className="rounded-full border border-red-300/30 px-4 py-2 text-sm text-red-100"
+              onClick={() => void birthdaysQuery.refetch()}
+            >
+              Try again
+            </button>
+          </div>
         ) : birthdays.length === 0 ? (
           <p className="rounded-xl border border-line bg-ink-850 p-4 text-sm text-ink-300">
             No birthday records yet.
@@ -158,9 +177,18 @@ export function AdminBirthdays() {
                     className="rounded-full border border-red-500/40 px-3 py-1.5 text-xs text-red-200 hover:bg-red-500/10"
                     onClick={async () => {
                       if (!window.confirm(`Delete "${birthday.name}"?`)) return
-                      await deleteBirthday(appDb, birthday.id ?? 0)
-                      setNotice('Birthday record deleted.')
-                      await invalidate()
+                      try {
+                        setOperationError('')
+                        await deleteBirthday(birthday.id)
+                        setNotice('Birthday record deleted.')
+                        await invalidate()
+                      } catch (error) {
+                        setOperationError(
+                          error instanceof Error
+                            ? error.message
+                            : 'The birthday record could not be deleted.',
+                        )
+                      }
                     }}
                   >
                     Delete

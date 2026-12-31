@@ -1,21 +1,14 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { useQuery } from '@tanstack/react-query'
-import { appDb } from '../../../shared/database/db'
-import { listAssets } from '../../../shared/database/assetsRepository'
 import { useAssetUrl } from '../../../shared/hooks/useAssetUrl'
-import { getLocalDateKey } from '../../../shared/utils/time'
-import { findBirthdaysOnDate } from '../repositories/birthdayRepository'
-import type { BirthdayRecord } from '../../../shared/database/schema'
+import { useSharedAssets } from '../../../shared/hooks/useSharedAssets'
+import type { CloudBirthdayRecord } from '../../../shared/firebase/cloudSchema'
+import { useTodaysBirthdays } from '../hooks/useTodaysBirthdays'
 
-function Photo({ b }: { b: BirthdayRecord }) {
-  const assetsQ = useQuery({
-    queryKey: ['assets', 'birthday-photo', b.id],
-    enabled: !b.photoUrl,
-    staleTime: Infinity,
-    queryFn: () => b.id == null ? [] : listAssets(appDb, 'birthday-photo', b.id),
-  })
-  const { url: blobUrl } = useAssetUrl(assetsQ.data?.[0]?.id ?? null)
-  const url = b.photoUrl ?? blobUrl
+function Photo({ b }: { b: CloudBirthdayRecord }) {
+  const assetsQuery = useSharedAssets('birthday-photo', b.id)
+  const { url: assetUrl } = useAssetUrl(
+    assetsQuery.data?.[assetsQuery.data.length - 1]?.imageData,
+  )
+  const url = b.photoUrl ?? assetUrl
 
   if (url) return (
     <img src={url} alt=""
@@ -34,10 +27,20 @@ function Photo({ b }: { b: BirthdayRecord }) {
 }
 
 export function BirthdaySpotlight() {
-  const birthdays = useLiveQuery<BirthdayRecord[]>(
-    () => findBirthdaysOnDate(appDb, getLocalDateKey()), [],
-  ) ?? []
+  const birthdaysQuery = useTodaysBirthdays()
+  const birthdays = birthdaysQuery.data ?? []
 
+  if (birthdaysQuery.isError) {
+    return (
+      <aside
+        className="rounded-2xl border border-red-400/20 bg-ink-900 p-4 text-sm text-red-200"
+        role="status"
+      >
+        Birthday information is temporarily unavailable.
+      </aside>
+    )
+  }
+  if (birthdaysQuery.isPending) return null
   if (birthdays.length === 0) return null
 
   return (

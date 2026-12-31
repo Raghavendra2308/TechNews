@@ -1,5 +1,4 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { Dashboard } from '../../features/news/components/Dashboard'
 import { AdminLogin } from '../../features/auth/components/AdminLogin'
 import { RequireAdminRoute } from '../../features/auth/components/RequireAdminRoute'
 import { AdminLayout } from '../layouts/AdminLayout'
@@ -9,11 +8,12 @@ import { AdminBirthdays } from '../../features/birthdays/components/admin/AdminB
 import { AdminImports } from '../../features/admin/components/AdminImports'
 import { AdminData } from '../../features/admin/components/AdminData'
 import { AdminSettings } from '../../features/admin/components/AdminSettings'
+import { PublicDashboardRoute } from '../PublicDashboardRoute'
 
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Dashboard />} />
+      <Route path="/" element={<PublicDashboardRoute />} />
       <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route element={<RequireAdminRoute />}>

@@ -6,10 +6,10 @@ import {
   officeEventSchema,
   type OfficeEventInput,
 } from '../../schemas/officeEvent.schema'
-import type { OfficeEventRecord } from '../../../../shared/database/schema'
+import type { CloudOfficeEventRecord } from '../../../../shared/firebase/cloudSchema'
 
 export interface EventFormProps {
-  event: OfficeEventRecord | null
+  event: CloudOfficeEventRecord | null
   isSaving: boolean
   errorMessage: string
   onCancel: () => void
@@ -209,7 +209,8 @@ export function EventForm({
               }}
             />
             <span className="text-xs text-ink-400">
-              JPEG, PNG, or WebP; up to 5 images, 5 MB each.
+              JPEG, PNG, or WebP; up to 5 images, 5 MB each. Shared images are
+              resized and compressed to WebP under 300 KB each.
             </span>
             {images.length > 0 && (
               <ul className="grid gap-1 text-xs text-ink-300">

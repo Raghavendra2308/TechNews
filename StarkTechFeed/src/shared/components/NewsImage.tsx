@@ -1,22 +1,11 @@
 import { useEffect, useState } from 'react'
-import {
-  categoryFallbackImages,
-  GLOBAL_FALLBACK_IMAGE,
-} from '../constants/imageConfig'
+import { getCategoryFallbackImage } from '../constants/imageConfig'
 
 export interface NewsImageArticle {
   id: string | number
   title: string
   category: string | null
   image: string | null
-}
-
-const stableHash = (value: string): number => {
-  let hash = 0
-  for (const character of value) {
-    hash = (hash * 31 + character.charCodeAt(0)) | 0
-  }
-  return Math.abs(hash)
 }
 
 const isHttpImageUrl = (value: string | undefined): value is string => {
@@ -26,11 +15,11 @@ const isHttpImageUrl = (value: string | undefined): value is string => {
 
 const getCategoryFallback = (
   article: Pick<NewsImageArticle, 'id' | 'title' | 'category'>,
-): string => {
-  const images = categoryFallbackImages[article.category ?? '']
-  if (!images?.length) return GLOBAL_FALLBACK_IMAGE
-  return images[stableHash(`${article.id}:${article.title}`) % images.length]
-}
+): string =>
+  getCategoryFallbackImage(
+    article.category,
+    `${article.id}:${article.title}`,
+  )
 
 export function NewsImage({
   article,
@@ -44,13 +33,14 @@ export function NewsImage({
   const originalUrl = isHttpImageUrl(article.image ?? undefined)
     ? article.image!.trim()
     : null
+  const fallbackUrl = getCategoryFallback(article)
   const [currentUrl, setCurrentUrl] = useState<string>(
-    () => originalUrl ?? getCategoryFallback(article),
+    () => originalUrl ?? fallbackUrl,
   )
 
   useEffect(() => {
-    setCurrentUrl(originalUrl ?? getCategoryFallback(article))
-  }, [article.id, article.title, article.category, originalUrl])
+    setCurrentUrl(originalUrl ?? fallbackUrl)
+  }, [originalUrl, fallbackUrl])
 
   if (!currentUrl) {
     return (
@@ -71,7 +61,7 @@ export function NewsImage({
       referrerPolicy="strict-origin-when-cross-origin"
       onError={() => {
         setCurrentUrl((url) =>
-          url === GLOBAL_FALLBACK_IMAGE ? '' : GLOBAL_FALLBACK_IMAGE,
+          url === fallbackUrl ? '' : fallbackUrl,
         )
       }}
       className={className}

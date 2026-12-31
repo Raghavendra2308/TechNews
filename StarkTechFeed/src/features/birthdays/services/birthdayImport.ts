@@ -36,3 +36,27 @@ export const buildBirthdayImportPreview = async (
     existingFingerprints: existing,
   })
 }
+
+export const buildBirthdayCloudImportPreview = async (
+  file: Blob,
+): Promise<ImportPreview<BirthdayInput>> => {
+  const parse = await parseWorkbookFile(file)
+  const { listBirthdayFingerprints } =
+    await import('../repositories/birthdayCloudRepository')
+  const existing = await listBirthdayFingerprints()
+  return buildImportPreview({
+    parse,
+    requiredHeaders: REQUIRED_HEADERS,
+    mapRow: (cells) => ({
+      name: cells.name ?? '',
+      dateOfBirth: cells.dateofbirth ?? '',
+      department: cells.department || undefined,
+      designation: cells.designation || undefined,
+      photoUrl: cells.photourl || '',
+      active: mapImportedActiveFlag(cells.active ?? cells.status),
+    }),
+    schema: birthdaySchema,
+    fingerprint: (birthday) => computeBirthdayFingerprint(birthday),
+    existingFingerprints: existing,
+  })
+}

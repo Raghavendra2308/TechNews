@@ -1,5 +1,6 @@
 import {
   getTechnologyRelevanceScore,
+  isTechRelatedCategory,
   isTechnologyNews,
 } from './categorization'
 import {
@@ -60,9 +61,13 @@ export const selectNewsSections = <T extends NewsArticleCandidate>(
 
   const eventGroups = groupNewsEventsWithMembers(eligible)
   const featuredGroups = groupNewsEventsWithMembers(
-    eligible.filter(({ title, description }) =>
-      Boolean(description?.trim()) && isTechnologyNews(title, description),
-    ),
+    eligible.filter(({ title, description, category }) => {
+      if (!description?.trim()) return false
+      return (
+        isTechnologyNews(title, description) ||
+        (category != null && isTechRelatedCategory(category))
+      )
+    }),
   )
 
   const latestGroups = eventGroups.flatMap((group) => {

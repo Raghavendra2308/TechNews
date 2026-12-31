@@ -211,7 +211,7 @@ export function FeaturedStory({
             </div>
           )}
           <div className="news-feature-actions">
-            <a className="news-read-link" href={article.url} target="_blank" rel="noopener noreferrer">
+            <a className="news-read-link" href={article.url}>
               Read Full Story
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2}
                 className="h-5 w-5" aria-hidden="true">

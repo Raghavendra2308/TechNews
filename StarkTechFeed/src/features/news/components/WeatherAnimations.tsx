@@ -18,8 +18,8 @@ function WeatherArt({ children }: { children: ReactNode }) {
 export function CloudyAnimation() { return <WeatherArt><CloudLayers /></WeatherArt> }
 export function RainAnimation() { return <WeatherArt><CloudLayers dark /><Particles className="weather-art-rain" count={24} /></WeatherArt> }
 export function DrizzleAnimation() { return <WeatherArt><CloudLayers /><Particles className="weather-art-drizzle" count={22} /></WeatherArt> }
-export function SunnyAnimation() { return <WeatherArt><span className="weather-art-sun"><i /></span></WeatherArt> }
-export function PartlyCloudyAnimation() { return <WeatherArt><span className="weather-art-sun"><i /></span><CloudLayers /></WeatherArt> }
+export function SunnyAnimation() { return <WeatherArt><span className="weather-art-sun" /></WeatherArt> }
+export function PartlyCloudyAnimation() { return <WeatherArt><span className="weather-art-sun" /><CloudLayers /></WeatherArt> }
 export function ThunderstormAnimation() { return <WeatherArt><CloudLayers dark /><Particles className="weather-art-rain" count={25} /><i className="weather-art-lightning" /></WeatherArt> }
 export function SnowAnimation() { return <WeatherArt><CloudLayers /><Particles className="weather-art-snow" count={22} /></WeatherArt> }
 export function FogAnimation() { return <WeatherArt><span className="weather-art-fog"><i /><i /><i /></span></WeatherArt> }

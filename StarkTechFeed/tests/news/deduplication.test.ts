@@ -60,6 +60,30 @@ describe('news event deduplication', () => {
     expect(unique).toHaveLength(2)
   })
 
+  it('groups differently worded reports of the same privacy test', () => {
+    const groups = groupNewsEventsWithMembers([
+      article(
+        1,
+        'Claude Desktop privacy backlash tests Anthropic’s safety pitch',
+        'CNBC Technology',
+        new Date('2026-12-30T10:00:00Z'),
+        'https://www.cnbc.com/2026/12/30/anthropic-claude-privacy-backlash.html',
+        "Anthropic's undisclosed Claude Desktop test collected device data, prompting some users to question what else the app could access.",
+      ),
+      article(
+        2,
+        'Anthropic ends Claude data collection test from desktops after privacy backlash',
+        'CNBC Technology',
+        new Date('2026-12-30T04:00:00Z'),
+        'https://www.cnbc.com/2026/12/29/anthropic-claude-desktop-fraud-test-privacy-backlash.html',
+        'Anthropic ended a Claude Desktop fraud test that collected device data from less than 10% of users on eligible plans, the company said.',
+      ),
+    ])
+
+    expect(groups).toHaveLength(1)
+    expect(groups[0].members).toHaveLength(2)
+  })
+
   it('ranks trending by recency and coverage', () => {
     const now = new Date('2026-01-02T12:00:00Z')
     const groups = groupNewsEventsWithMembers([

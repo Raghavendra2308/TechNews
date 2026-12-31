@@ -46,6 +46,19 @@ describe('Firebase administrator authorization', () => {
     ).toBe(false)
   })
 
+  it('recognizes the configured administrator UID', () => {
+    vi.stubEnv(
+      'VITE_FIREBASE_ADMIN_UID',
+      '8bWms53RvAaeAdsf2McSGRjiVvC3',
+    )
+    expect(
+      isAdminUser({
+        uid: '8bWms53RvAaeAdsf2McSGRjiVvC3',
+        email: 'admin@example.com',
+      } as never),
+    ).toBe(true)
+  })
+
   it('maps invalid credentials to a generic login message', () => {
     const error = new FirebaseError(
       'auth/invalid-credential',

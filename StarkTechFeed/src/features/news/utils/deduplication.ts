@@ -4,6 +4,7 @@ export interface NewsArticleCandidate {
   id: string | number
   title: string
   description: string | null
+  category?: string | null
   url: string
   image: string | null
   publishedAt: Date
@@ -69,6 +70,26 @@ const normalizeText = (value: string): string =>
     .replace(/\s+/g, ' ')
     .trim()
 
+const normalizeToken = (token: string): string => {
+  if (token.length > 4 && token.endsWith('ies')) {
+    return `${token.slice(0, -3)}y`
+  }
+  if (
+    token.length > 4 &&
+    /(?:ches|shes|xes|zes|sses)$/.test(token)
+  ) {
+    return token.slice(0, -2)
+  }
+  if (
+    token.length > 4 &&
+    token.endsWith('s') &&
+    !/(?:ss|us|is|ws|ns)$/.test(token)
+  ) {
+    return token.slice(0, -1)
+  }
+  return token
+}
+
 const tokenize = (value: string): Set<string> =>
   new Set(
     normalizeText(value)
@@ -78,7 +99,8 @@ const tokenize = (value: string): Set<string> =>
           token.length > 0 &&
           !STOP_WORDS.has(token) &&
           (token.length > 2 || /\d/.test(token)),
-      ),
+      )
+      .map(normalizeToken),
   )
 
 const extractEntities = (value: string): Set<string> => {

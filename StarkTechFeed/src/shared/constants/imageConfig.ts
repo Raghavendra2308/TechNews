@@ -29,6 +29,22 @@ export const categoryFallbackImages: Record<string, string[]> = {
   'Technology Policy & Regulations': categoryImages('policy'),
 }
 
-export const knownFallbackImages = new Set(
-  Object.values(categoryFallbackImages).flat(),
-)
+export const allCategoryFallbackImages = Object.values(categoryFallbackImages)
+  .flat()
+
+export const knownFallbackImages = new Set(allCategoryFallbackImages)
+
+export const getCategoryFallbackImage = (
+  category: string | null,
+  stableKey: string,
+): string => {
+  const images =
+    (category && categoryFallbackImages[category]) ?? allCategoryFallbackImages
+  if (images.length === 0) return GLOBAL_FALLBACK_IMAGE
+
+  let hash = 0
+  for (const character of stableKey) {
+    hash = ((hash << 5) - hash + character.charCodeAt(0)) | 0
+  }
+  return images[Math.abs(hash) % images.length] ?? GLOBAL_FALLBACK_IMAGE
+}

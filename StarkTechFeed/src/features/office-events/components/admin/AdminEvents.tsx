@@ -1,24 +1,19 @@
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { appDb } from '../../../../shared/database/db'
-import type {
-  OfficeEventRecord,
-  OfficeEventStatusValue,
-} from '../../../../shared/database/schema'
+import { useQueryClient } from '@tanstack/react-query'
+import type { OfficeEventStatusValue } from '../../../../shared/database/schema'
+import type { CloudOfficeEventRecord } from '../../../../shared/firebase/cloudSchema'
 import { useAssetUrl } from '../../../../shared/hooks/useAssetUrl'
-import {
-  addAsset,
-  listAssets,
-  validateImageFile,
-} from '../../../../shared/database/assetsRepository'
+import { useSharedAssets } from '../../../../shared/hooks/useSharedAssets'
+import { addSharedAsset } from '../../../../shared/firebase/assetsCloudRepository'
+import { validateImageFile } from '../../../../shared/database/assetsRepository'
 import {
   createOfficeEvent,
   deleteOfficeEvent,
-  listAdminEvents,
   OFFICE_EVENTS_QUERY_KEYS,
   setOfficeEventStatus,
   updateOfficeEvent,
-} from '../../repositories/officeEventRepository'
+} from '../../repositories/officeEventCloudRepository'
+import { useAdminOfficeEvents } from '../../hooks/useOfficeEvents'
 import type { OfficeEventInput } from '../../schemas/officeEvent.schema'
 import { EventForm } from './EventForm'
 import { EventsImportPanel } from './EventsImportPanel'
@@ -32,13 +27,9 @@ const formatDate = (value: string): string => {
     : new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(date)
 }
 
-function EventThumbnail({ eventId }: { eventId: number }) {
-  const assetsQuery = useQuery({
-    queryKey: ['assets', 'event-image', eventId],
-    staleTime: Number.POSITIVE_INFINITY,
-    queryFn: async () => listAssets(appDb, 'event-image', eventId),
-  })
-  const { url } = useAssetUrl(assetsQuery.data?.[0]?.id ?? null)
+function EventThumbnail({ eventId }: { eventId: string }) {
+  const assetsQuery = useSharedAssets('event-image', eventId)
+  const { url } = useAssetUrl(assetsQuery.data?.[0]?.imageData)
   if (!url) {
     return (
       <div className="grid h-16 w-16 shrink-0 place-items-center rounded-xl border border-line bg-ink-850 text-xs font-bold text-ink-400">
@@ -54,19 +45,14 @@ function EventThumbnail({ eventId }: { eventId: number }) {
 export function AdminEvents() {
   const queryClient = useQueryClient()
   const [filter, setFilter] = useState<EventFilter>('ALL')
-  const [editing, setEditing] = useState<OfficeEventRecord | null>(null)
+  const [editing, setEditing] = useState<CloudOfficeEventRecord | null>(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [notice, setNotice] = useState('')
-  const [pendingId, setPendingId] = useState<number | null>(null)
+  const [pendingId, setPendingId] = useState<string | null>(null)
 
-  const eventsQuery = useQuery({
-    queryKey: OFFICE_EVENTS_QUERY_KEYS.admin,
-    queryFn: () => listAdminEvents(appDb),
-    staleTime: 30_000,
-    retry: false,
-  })
+  const eventsQuery = useAdminOfficeEvents()
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({
@@ -106,14 +92,15 @@ export function AdminEvents() {
         return
       }
       const saved = editing?.id
-        ? await updateOfficeEvent(appDb, editing.id, input)
-        : await createOfficeEvent(appDb, input)
+        ? await updateOfficeEvent(editing.id, input)
+        : await createOfficeEvent(input)
       if (!saved?.id) {
         setFormError('The event could not be saved.')
         return
       }
+      setEditing(saved)
       for (const image of images) {
-        await addAsset(appDb, {
+        await addSharedAsset({
           kind: 'event-image',
           ownerId: saved.id,
           file: image,
@@ -123,8 +110,12 @@ export function AdminEvents() {
       setEditing(null)
       setNotice(input.status === 'PUBLISHED' ? 'Event published.' : 'Event saved.')
       await invalidate()
-    } catch {
-      setFormError('The event could not be saved to the local database.')
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : 'The event could not be saved to the shared store.',
+      )
     } finally {
       setIsSaving(false)
     }
@@ -292,7 +283,7 @@ export function AdminEvents() {
                 Events couldn’t be loaded
               </h3>
               <p className="mt-1 text-sm text-ink-400">
-                Check your local database and try again.
+                Check your Firebase connection and try again.
               </p>
             </div>
             <button
@@ -345,7 +336,7 @@ export function AdminEvents() {
                 className="group flex flex-wrap items-center gap-4 rounded-2xl border border-white/[.06] bg-[#07111b] p-4 transition hover:border-cyan-300/15 hover:bg-[#0b1925] sm:p-5"
               >
                 <div className="relative">
-                  <EventThumbnail eventId={event.id ?? 0} />
+                  <EventThumbnail eventId={event.id} />
                 </div>
                 <div className="min-w-[16ch] flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -395,14 +386,23 @@ export function AdminEvents() {
                     className="min-h-9 rounded-xl border border-white/[.08] px-3.5 text-xs font-semibold text-ink-300 transition hover:border-cyan-300/20 hover:bg-cyan-300/[.05] hover:text-cyan-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50"
                     disabled={pendingId === event.id}
                     onClick={async () => {
-                      setPendingId(event.id ?? null)
-                      await setOfficeEventStatus(
-                        appDb,
-                        event.id ?? 0,
-                        event.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED',
-                      )
-                      setPendingId(null)
-                      await invalidate()
+                      setPendingId(event.id)
+                      setFormError('')
+                      try {
+                        await setOfficeEventStatus(
+                          event.id,
+                          event.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED',
+                        )
+                        await invalidate()
+                      } catch (error) {
+                        setFormError(
+                          error instanceof Error
+                            ? error.message
+                            : 'The event status could not be updated.',
+                        )
+                      } finally {
+                        setPendingId(null)
+                      }
                     }}
                   >
                     {event.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
@@ -413,11 +413,21 @@ export function AdminEvents() {
                     disabled={pendingId === event.id}
                     onClick={async () => {
                       if (!window.confirm(`Delete "${event.title}"?`)) return
-                      setPendingId(event.id ?? null)
-                      await deleteOfficeEvent(appDb, event.id ?? 0)
-                      setPendingId(null)
-                      setNotice('Event deleted.')
-                      await invalidate()
+                      setPendingId(event.id)
+                      setFormError('')
+                      try {
+                        await deleteOfficeEvent(event.id)
+                        setNotice('Event deleted.')
+                        await invalidate()
+                      } catch (error) {
+                        setFormError(
+                          error instanceof Error
+                            ? error.message
+                            : 'The event could not be deleted.',
+                        )
+                      } finally {
+                        setPendingId(null)
+                      }
                     }}
                   >
                     Delete

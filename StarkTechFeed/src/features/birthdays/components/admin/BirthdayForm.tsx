@@ -5,10 +5,10 @@ import {
   birthdaySchema,
   type BirthdayInput,
 } from '../../schemas/birthday.schema'
-import type { BirthdayRecord } from '../../../../shared/database/schema'
+import type { CloudBirthdayRecord } from '../../../../shared/firebase/cloudSchema'
 
 export interface BirthdayFormProps {
-  birthday: BirthdayRecord | null
+  birthday: CloudBirthdayRecord | null
   isSaving: boolean
   errorMessage: string
   onCancel: () => void
@@ -150,6 +150,10 @@ export function BirthdayForm({
                   changeEvent.target.value = ''
                 }}
               />
+              <span className="text-xs text-ink-400">
+                JPEG, PNG, or WebP up to 5 MB. Shared photos are resized and
+                compressed to WebP under 300 KB.
+              </span>
             </label>
             <label className="flex items-end gap-2 text-sm text-ink-200">
               <input type="checkbox" {...register('active')} />
