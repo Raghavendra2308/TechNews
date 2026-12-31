@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { z } from 'zod'
 import { WeatherLocationPicker } from './WeatherLocationPicker'
@@ -341,7 +341,7 @@ export function DashboardHeader({
         <div className="dashboard-header-controls">
           <button type="button" onClick={toggleFs}
             aria-label={fs ? 'Exit fullscreen' : 'Enter fullscreen'}
-            className="dashboard-header-fullscreen">
+            className="dashboard-header-fullscreen fixed right-3 top-3 z-50 sm:right-4 sm:top-4 tv:right-6 tv:top-6">
             <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth={1.6}
               className="h-5 w-5" aria-hidden="true">
               {fs
@@ -368,3 +368,4 @@ export function DashboardHeader({
     </>
   )
 }
+

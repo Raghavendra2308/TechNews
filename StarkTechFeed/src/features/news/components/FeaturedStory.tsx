@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+﻿import { useEffect, useRef } from 'react'
 import type { NewsArticle } from '../types'
 import { NewsImage } from '../../../shared/components/NewsImage'
 import { formatAbsoluteTime, formatRelativeTime } from '../../../shared/utils/time'
@@ -141,25 +141,25 @@ export function FeaturedStory({
       className={`news-feature-card ${fullBleed ? 'news-feature-card--glow' : ''}`}
       aria-label={`Featured: ${title}`}
     >
-      {/* Background image — right side, fades left */}
+      {/* Background image â€” right side, fades left */}
       <NewsImage article={article} eager
         className="news-feature-image"
       />
 
-      {/* Gradient: heavy left → transparent right so text sits on dark */}
+      {/* Gradient: heavy left â†’ transparent right so text sits on dark */}
       <div className="news-feature-shade"
         aria-hidden="true" />
 
       {/* Content layer */}
       <div className="news-feature-content">
 
-        {/* ── TOP: category badge (+ trending) ── */}
+        {/* â”€â”€ TOP: category badge (+ trending) â”€â”€ */}
         <div className="flex flex-wrap items-center gap-2">
           {isTrending && (
             <span className="inline-flex items-center gap-1.5 rounded-full
               border border-accent/40 bg-accent/15 px-3 py-1
               text-[clamp(10px,0.9vh,13px)] font-bold tracking-widest text-accent">
-              🔥 TRENDING
+              ðŸ”¥ TRENDING
             </span>
           )}
           <span className="inline-flex items-center gap-1.5 rounded-full
@@ -186,7 +186,7 @@ export function FeaturedStory({
           <LatestBadge publishedAt={article.publishedAt} />
         </div>
 
-        {/* ── MIDDLE: headline + description ── */}
+        {/* â”€â”€ MIDDLE: headline + description â”€â”€ */}
         <div className="news-feature-copy">
           <h1 className="news-feature-title">
             {titleParts.map((part, index) => part.trim() && index >= highlightFrom
@@ -221,7 +221,7 @@ export function FeaturedStory({
           </div>
         </div>
 
-        {/* ── BOTTOM ROW: prev/next · counter · source · time · dots ── */}
+        {/* â”€â”€ BOTTOM ROW: prev/next Â· counter Â· source Â· time Â· dots â”€â”€ */}
         <div className="news-meta-row">
 
           {/* Nav buttons */}
@@ -276,7 +276,7 @@ export function FeaturedStory({
                 <circle cx="7" cy="7" r="5.5"/>
                 <path d="M7 4.5V7l2 1.5"/>
               </svg>
-              Published · {formatRelativeTime(article.publishedAt)}
+              Published Â· {formatRelativeTime(article.publishedAt)}
             </time>
           </div>
 
@@ -284,6 +284,10 @@ export function FeaturedStory({
           <span className="hidden h-4 w-px bg-ink-600 sm:block" aria-hidden="true" />
 
         </div>
+      </div>
+
+      <div className="star-knowledge-floating-brand" aria-hidden="true">
+        <img src="/star-knowledge-logo-official.webp" alt="" />
       </div>
 
       {/* Progress bar */}
@@ -296,3 +300,4 @@ export function FeaturedStory({
     </article>
   )
 }
+
