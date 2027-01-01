@@ -218,6 +218,16 @@ export function FeaturedStory({
                 <path d="M4 10h11M10 5l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </a>
+            <div className="news-feature-source flex items-center gap-2">
+              <span className="grid h-[clamp(28px,3vh,40px)] w-[clamp(28px,3vh,40px)]
+                place-items-center rounded-full bg-accent/20 font-bold uppercase
+                text-[clamp(12px,1vh,15px)] text-accent">
+                {article.sourceName.slice(0, 1)}
+              </span>
+              <span className="font-semibold text-white text-[clamp(14px,1.25vh,18px)]">
+                {article.sourceName}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -258,27 +268,16 @@ export function FeaturedStory({
           {/* Divider */}
           <span className="hidden h-4 w-px bg-ink-600 sm:block" aria-hidden="true" />
 
-          {/* Source avatar + name */}
-          <div className="flex items-center gap-2">
-            <span className="grid h-[clamp(22px,2.4vh,32px)] w-[clamp(22px,2.4vh,32px)]
-              place-items-center rounded-full bg-accent/20 font-bold uppercase
-              text-[clamp(10px,0.9vh,13px)] text-accent">
-              {article.sourceName.slice(0, 1)}
-            </span>
-            <span className="font-semibold text-white text-[clamp(11px,1.1vh,15px)]">
-              {article.sourceName}
-            </span>
-            <time dateTime={article.publishedAt}
-              title={formatAbsoluteTime(article.publishedAt)}
-              className="news-published-time">
-              <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth={1.4}
-                className="h-3.5 w-3.5" aria-hidden="true">
-                <circle cx="7" cy="7" r="5.5"/>
-                <path d="M7 4.5V7l2 1.5"/>
-              </svg>
-              Published Â· {formatRelativeTime(article.publishedAt)}
-            </time>
-          </div>
+          <time dateTime={article.publishedAt}
+            title={formatAbsoluteTime(article.publishedAt)}
+            className="news-published-time">
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth={1.4}
+              className="h-3.5 w-3.5" aria-hidden="true">
+              <circle cx="7" cy="7" r="5.5"/>
+              <path d="M7 4.5V7l2 1.5"/>
+            </svg>
+            Published Â· {formatRelativeTime(article.publishedAt)}
+          </time>
 
           {/* Divider */}
           <span className="hidden h-4 w-px bg-ink-600 sm:block" aria-hidden="true" />

@@ -12,6 +12,8 @@ export function Dashboard() {
   const [featuredDescriptionScrollable, setFeaturedDescriptionScrollable] = useState(false)
   const [weather, setWeather] = useState<DashboardWeather>({ status: 'loading' })
   const [weatherLocation, setWeatherLocation] = useState('')
+  const [showScrollToTop, setShowScrollToTop] = useState(false)
+  const stageRef = useRef<HTMLDivElement>(null)
   const locationPickerRef = useRef<(() => void) | null>(null)
   const dashboard = useNewsDashboard({ page: 1 })
   const snap = dashboard.snapshot
@@ -48,18 +50,31 @@ export function Dashboard() {
     return () => removeEventListener('keydown', handleKey)
   }, [move])
 
+  useEffect(() => {
+    const stage = stageRef.current
+    if (!stage) return
+
+    const updateScrollButton = () => {
+      const shouldShow = stage.scrollTop > 120
+      setShowScrollToTop(current => current === shouldShow ? current : shouldShow)
+    }
+
+    stage.addEventListener('scroll', updateScrollButton, { passive: true })
+    return () => stage.removeEventListener('scroll', updateScrollButton)
+  }, [])
+
   const safeIdx = Math.min(featIdx, Math.max(featured.length - 1, 0))
   const article = featured[safeIdx]
 
   return (
     <main className="dashboard-shell">
-      <div className="dashboard-stage">
+      <DashboardHeader
+        onWeatherChange={setWeather}
+        onLocationChange={setWeatherLocation}
+        onLocationPickerReady={registerLocationPicker}
+      />
+      <div ref={stageRef} className="dashboard-stage">
         <section className="dashboard-news-slot" aria-label="Featured news">
-          <DashboardHeader
-            onWeatherChange={setWeather}
-            onLocationChange={setWeatherLocation}
-            onLocationPickerReady={registerLocationPicker}
-          />
           {dashboard.isPending && !snap ? (
             <div className="dashboard-news-loading">
               <span className="dashboard-spinner" aria-hidden="true" />
@@ -112,6 +127,19 @@ export function Dashboard() {
       <LiveTicker
         articles={snap?.allRecentArticles ?? []}
       />
+      {showScrollToTop && (
+        <button
+          type="button"
+          className="dashboard-scroll-to-top"
+          aria-label="Scroll to top"
+          onClick={() => stageRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M10 16V4M5 9l5-5 5 5" />
+          </svg>
+        </button>
+      )}
     </main>
   )
 }

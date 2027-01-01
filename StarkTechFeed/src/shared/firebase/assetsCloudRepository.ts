@@ -65,9 +65,9 @@ export const listSharedAssets = async (
 ): Promise<CloudAssetRecord[]> => {
   const records = await getCollectionRecords<CloudAssetRecord>('assets', [
     where('ownerId', '==', ownerId),
+    where('kind', '==', kind),
   ])
   return records
-    .filter((record) => record.kind === kind)
     .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
 }
 
@@ -79,11 +79,10 @@ export const subscribeSharedAssets = (
 ) =>
   listenToCollection<CloudAssetRecord>(
     'assets',
-    [where('ownerId', '==', ownerId)],
+    [where('ownerId', '==', ownerId), where('kind', '==', kind)],
     (records) =>
       next(
         records
-          .filter((record) => record.kind === kind)
           .sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
       ),
     error,

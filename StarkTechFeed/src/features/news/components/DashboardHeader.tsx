@@ -336,6 +336,8 @@ export function DashboardHeader({
             <img src="/techfeed-logo.svg" alt="TechFeed"
               className="dashboard-brand-logo" />
           </a>
+          <img src="/star-knowledge-logo-official.webp" alt="Star Knowledge"
+            className="mobile-star-knowledge-header-logo" />
         </div>
 
         <div className="dashboard-header-controls">

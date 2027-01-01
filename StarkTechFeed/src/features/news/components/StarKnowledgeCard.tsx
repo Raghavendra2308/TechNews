@@ -37,7 +37,12 @@ export function StarKnowledgeCard() {
   const schedule = [eventDate, eventTime].filter(Boolean).join(' · ')
   return <div className="star-knowledge-float">
     <aside className="star-knowledge-card" aria-label={title ? `Office event: ${title}` : 'Star Knowledge'}>
-      <img className="star-knowledge-image" src={eventImageUrl ?? '/ai-chip-hero.png'} alt={title ? `${title} event image` : 'Glowing AI processor on a teal and green circuit board'} loading="eager" />
+      <img
+        className={`star-knowledge-image${eventImageUrl ? ' star-knowledge-image--uploaded' : ''}`}
+        src={eventImageUrl ?? '/ai-chip-hero.png'}
+        alt={title ? `${title} event image` : 'Glowing AI processor on a teal and green circuit board'}
+        loading="eager"
+      />
       {hasTextOverlay && <div className="star-knowledge-glass" aria-hidden="true" />}
       {hasTextOverlay && <div className="star-knowledge-shade" aria-hidden="true" />}
       {hasTextOverlay && <div className="star-knowledge-copy">

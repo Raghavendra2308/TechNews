@@ -362,6 +362,30 @@ html, body, #root {
   display: block;
 }
 
+.news-feature-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(12px, 1vw, 20px);
+}
+
+.news-feature-actions .news-read-link {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+
+.news-feature-source {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+@media (min-width: 761px) {
+  .news-feature-actions {
+    flex-wrap: nowrap;
+  }
+}
+
 .news-read-link {
   display: inline-flex;
   width: fit-content;
@@ -2100,8 +2124,7 @@ html, body, #root {
 
   .dashboard-shell .news-feature-actions {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: clamp(8px, 1vh, 14px);
   }
 
@@ -2445,7 +2468,7 @@ html, body, #root {
   .dashboard-side-stack {
     position: relative;
     inset: auto;
-    width: min(calc(100% - 40px), 460px);
+    width: min(calc(100% - 24px), 490px);
     height: auto;
     margin: 0 auto 20px;
     transform: none;
@@ -3196,7 +3219,7 @@ html, body, #root {
   position: fixed !important;
   z-index: 30 !important;
   top: clamp(12px, 2vh, 24px);
-  right: calc(clamp(20px, 4vw, 64px) + 40px + 14px);
+  right: calc(clamp(20px, 4vw, 64px) + 14px);
   display: flex;
   width: min(370px, calc(100vw - 112px));
   height: auto;
@@ -3306,7 +3329,7 @@ html, body, #root {
 
 @media (max-width: 900px) {
   .weather-overview-card {
-    right: calc(24px + 40px + 12px);
+    right: calc(24px + 12px);
     width: min(340px, calc(100vw - 96px));
   }
 }
@@ -3761,36 +3784,39 @@ html, body, #root {
 /* Slightly enlarge the admin event panel across the dashboard breakpoints. */
 @media (min-width: 1600px) {
   .dashboard-shell .dashboard-side-stack {
-    width: clamp(480px, 29vw, 590px);
-    height: clamp(570px, 56vh, 730px);
+    width: clamp(500px, 30vw, 620px);
+    height: clamp(540px, 53vh, 700px);
   }
 }
 
 @media (min-width: 1101px) and (max-width: 1599px) {
   .dashboard-side-stack {
-    width: clamp(330px, 31vw, 460px);
-    height: clamp(550px, 58vh, 610px);
+    width: clamp(360px, 33vw, 490px);
+    height: clamp(520px, 54vh, 580px);
   }
 }
 
 @media (min-width: 1101px) and (max-width: 1599px) and (max-height: 700px) {
-  .dashboard-side-stack { height: min(78vh, 520px); }
-  :fullscreen .dashboard-shell .dashboard-side-stack { height: min(60vh, 440px); }
+  .dashboard-side-stack { height: min(78vh, 490px); }
+  :fullscreen .dashboard-shell .dashboard-side-stack { height: min(60vh, 410px); }
 }
 
 @media (min-width: 901px) and (max-width: 1100px) {
-  .dashboard-side-stack { height: clamp(530px, 55vh, 550px); }
+  .dashboard-side-stack {
+    width: clamp(310px, 30vw, 430px);
+    height: clamp(500px, 52vh, 520px);
+  }
 }
 
 @media (min-width: 761px) and (max-width: 900px) {
-  .dashboard-side-stack > .star-knowledge-float { height: clamp(260px, 34vh, 320px); }
+  .dashboard-side-stack > .star-knowledge-float { height: clamp(240px, 31vh, 290px); }
 }
 
 @media (max-width: 760px) {
   .dashboard-side-stack > .star-knowledge-float {
-    height: 300px;
-    min-height: 300px;
-    flex-basis: 300px;
+    height: 270px;
+    min-height: 270px;
+    flex-basis: 270px;
   }
 }
 
@@ -3847,7 +3873,7 @@ html, body, #root {
 .dashboard-shell .news-read-link {
   min-height: 50px;
   gap: clamp(10px, .8vw, 16px);
-  margin-top: clamp(12px, 1vw, 20px);
+  margin-top: 0;
   padding: clamp(10px, .8vw, 16px) clamp(20px, 1.4vw, 30px);
   font-size: clamp(17px, 1.1vw, 24px);
 }
@@ -3871,18 +3897,9 @@ html, body, #root {
 .star-knowledge-floating-brand {
   position: absolute;
   z-index: 4;
-  left: 47.5%;
-  bottom: clamp(18px, 2.4vh, 34px);
-  display: grid;
-  width: clamp(150px, 11vw, 210px);
-  min-height: 58px;
-  place-items: center;
-  padding: 8px 14px;
-  border: 1px solid rgba(255, 255, 255, .18);
-  border-radius: 14px;
-  background: rgba(4, 14, 23, .55);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .24);
-  backdrop-filter: blur(10px);
+  left: 53%;
+  bottom: 2px;
+  width: clamp(280px, 20vw, 400px);
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -3890,7 +3907,7 @@ html, body, #root {
 .star-knowledge-floating-brand img {
   display: block;
   width: 100%;
-  max-height: 46px;
+  max-height: 96px;
   object-fit: contain;
 }
 
@@ -3899,10 +3916,540 @@ html, body, #root {
     left: auto;
     right: 14px;
     bottom: 72px;
-    width: 124px;
-    min-height: 44px;
-    padding: 6px 9px;
+    width: 220px;
     transform: none;
   }
-  .star-knowledge-floating-brand img { max-height: 34px; }
+  .star-knowledge-floating-brand img { max-height: 64px; }
+}
+
+.mobile-star-knowledge-header-logo {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .dashboard-shell {
+    --mobile-header-height: calc(62px + env(safe-area-inset-top, 0px));
+    --mobile-footer-height: calc(66px + env(safe-area-inset-bottom, 0px));
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .dashboard-shell .weather-overview-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 52px auto;
+    gap: 8px;
+    min-height: 0;
+    padding: 10px 12px;
+  }
+
+  .dashboard-shell .weather-overview-header {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding-bottom: 6px;
+  }
+
+  .dashboard-shell .weather-overview-date {
+    flex: 0 1 auto;
+    font-size: 10px;
+  }
+
+  .dashboard-shell .weather-overview-location {
+    max-width: 58%;
+    flex: 0 1 auto;
+    gap: 4px;
+    padding: 4px 6px;
+    font-size: 10px;
+  }
+
+  .dashboard-shell .weather-overview-location svg {
+    width: 11px;
+    height: 11px;
+    flex-basis: 11px;
+  }
+
+  .dashboard-shell .weather-overview-current {
+    min-height: 52px;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .dashboard-shell .weather-overview-glyph {
+    width: 36px;
+    height: 36px;
+    padding: 5px;
+  }
+
+  .dashboard-shell .weather-overview-reading strong {
+    font-size: clamp(29px, 9vw, 36px);
+  }
+
+  .dashboard-shell .weather-overview-reading span {
+    font-size: 11px;
+  }
+
+  .dashboard-shell .weather-overview-feels-like {
+    gap: 2px;
+    padding-left: 6px;
+  }
+
+  .dashboard-shell .weather-overview-feels-like span {
+    font-size: 8px;
+  }
+
+  .dashboard-shell .weather-overview-feels-like strong {
+    font-size: 15px;
+  }
+
+  .dashboard-shell .weather-overview-extra {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    padding-top: 6px;
+  }
+
+  .dashboard-shell .weather-overview-extra > div {
+    gap: 2px;
+  }
+
+  .dashboard-shell .weather-overview-extra > div + div {
+    padding-left: 5px;
+  }
+
+  .dashboard-shell .weather-overview-extra span {
+    font-size: clamp(7px, 2vw, 8px);
+    letter-spacing: .04em;
+  }
+
+  .dashboard-shell .weather-overview-extra strong {
+    font-size: clamp(10px, 3vw, 12px);
+  }
+
+  .star-knowledge-floating-brand {
+    display: none;
+  }
+
+  .dashboard-header-brand {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    justify-content: space-between;
+  }
+
+  .dashboard-shell .dashboard-header-brand > a {
+    display: flex;
+    width: 46%;
+    max-width: 46%;
+    flex: 0 1 46%;
+    justify-content: flex-start;
+  }
+
+  .dashboard-shell .dashboard-header-brand .dashboard-brand-logo {
+    width: auto;
+    height: 42px !important;
+    max-width: 100% !important;
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  .dashboard-shell .dashboard-header-brand > .mobile-star-knowledge-header-logo {
+    display: block;
+    width: auto;
+    height: 42px;
+    max-width: 46%;
+    max-height: 42px;
+    flex: 0 1 46%;
+    object-fit: contain;
+    object-position: right center;
+  }
+
+  .dashboard-header {
+    position: fixed !important;
+    z-index: 50;
+    top: 0;
+    right: 0;
+    left: 0;
+    order: 0;
+    grid-template-rows: auto;
+    gap: 0 !important;
+    height: var(--mobile-header-height) !important;
+    min-height: var(--mobile-header-height);
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px !important;
+    border-bottom: 1px solid rgba(148, 211, 255, .12);
+    background: rgba(4, 8, 12, .97) !important;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .3);
+    backdrop-filter: blur(16px);
+  }
+
+  .dashboard-header-controls {
+    display: none;
+  }
+
+  .dashboard-stage {
+    position: absolute;
+    top: var(--mobile-header-height);
+    right: 0;
+    bottom: var(--mobile-footer-height);
+    left: 0;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    margin: 0;
+    padding: 12px 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .dashboard-stage::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dashboard-news-slot,
+  .dashboard-side-stack {
+    display: contents;
+  }
+
+  .weather-overview-layout-spacer {
+    display: none;
+  }
+
+  .dashboard-shell .weather-overview-card {
+    position: relative !important;
+    top: auto;
+    right: auto;
+    z-index: 1;
+    order: 1;
+    width: calc(100% - 28px);
+    height: auto;
+    min-height: 154px;
+    flex: 0 0 auto;
+    margin: 0 14px;
+    padding: 10px 12px;
+  }
+
+  .news-feature-card,
+  .dashboard-news-loading {
+    order: 2;
+    width: calc(100% - 28px);
+    height: clamp(440px, 52svh, 460px);
+    min-height: 0;
+    flex: 0 0 auto;
+    margin-inline: 14px;
+  }
+
+  .dashboard-news-loading {
+    min-height: 360px;
+    height: auto;
+  }
+
+  .dashboard-shell .news-feature-content {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: 16px 14px;
+  }
+
+  .dashboard-shell .news-feature-copy {
+    display: grid;
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: auto minmax(2.5em, 1fr) auto;
+    align-content: stretch;
+    gap: 12px;
+    margin: 0;
+  }
+
+  .dashboard-shell .news-feature-title {
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: clamp(25px, 7vw, 32px);
+    line-height: 1.12;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+
+  .dashboard-shell .news-feature-copy > .news-feature-description-row {
+    display: flex;
+    align-self: stretch;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    overflow: hidden;
+  }
+
+  .dashboard-shell .news-feature-description {
+    width: 0;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    flex: 1 1 0%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    font-size: clamp(15px, 4vw, 18px);
+    line-height: 1.45;
+  }
+
+  .dashboard-shell .news-feature-actions {
+    flex: 0 0 auto;
+  }
+
+  .dashboard-shell .dashboard-side-stack > .star-knowledge-float {
+    order: 3;
+    width: calc(100% - 28px);
+    height: 270px;
+    min-height: 270px;
+    flex: 0 0 270px;
+    margin: 0 14px 18px;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .weather-overview-card .weather-overview-header {
+    gap: 6px;
+    padding-bottom: 6px;
+  }
+
+  .weather-overview-date {
+    font-size: clamp(9px, 2.8vw, 11px);
+  }
+
+  .weather-overview-location {
+    max-width: 64%;
+    gap: 4px;
+    font-size: clamp(9px, 2.8vw, 11px);
+  }
+
+  .weather-overview-card .weather-overview-current {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+
+  .weather-overview-card .weather-overview-glyph {
+    width: 30px;
+    height: 30px;
+  }
+
+  .weather-overview-card .weather-overview-reading strong {
+    font-size: clamp(26px, 8vw, 32px);
+  }
+
+  .weather-overview-feels-like {
+    padding-left: 4px;
+  }
+
+  .weather-overview-feels-like strong {
+    font-size: clamp(13px, 4vw, 16px);
+  }
+
+  .weather-overview-extra {
+    gap: 4px;
+  }
+
+  .weather-overview-extra > div + div {
+    padding-left: 4px;
+  }
+
+  .weather-overview-extra span {
+    font-size: clamp(6px, 2vw, 8px);
+  }
+
+  .weather-overview-extra strong {
+    font-size: clamp(9px, 2.8vw, 11px);
+  }
+
+  .dashboard-live-ticker {
+    position: fixed;
+    z-index: 50;
+    right: 12px;
+    bottom: max(7px, env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    display: flex;
+    height: 50px;
+    min-height: 50px;
+    flex: 0 0 50px;
+    align-items: center;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid rgba(148, 211, 255, .16);
+    border-radius: 14px;
+    background: rgba(7, 14, 21, .97);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .4);
+    backdrop-filter: blur(14px);
+  }
+
+  .dashboard-shell .dashboard-ticker-label {
+    width: 52px;
+    flex: 0 0 52px;
+    justify-content: flex-start;
+    gap: 5px;
+    color: #86efac;
+    background: transparent;
+    font-size: 0;
+    letter-spacing: 0;
+  }
+
+  .dashboard-shell .dashboard-ticker-label::after {
+    content: "LIVE";
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .08em;
+  }
+
+  .dashboard-shell .dashboard-ticker-label svg {
+    width: 14px;
+    height: 14px;
+    color: #4ade80;
+  }
+
+  .dashboard-shell .dashboard-ticker-window {
+    height: 100%;
+  }
+
+  .dashboard-shell .dashboard-ticker-fade {
+    width: 10px;
+  }
+
+  .dashboard-shell .dashboard-ticker-copy,
+  .dashboard-shell .dashboard-ticker-item {
+    gap: 12px;
+  }
+
+  .dashboard-shell .dashboard-ticker-link {
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  .dashboard-shell .dashboard-ticker-separator {
+    width: 4px;
+    height: 4px;
+    flex-basis: 4px;
+  }
+
+  .dashboard-shell .dashboard-ticker-chevron {
+    display: none;
+  }
+
+  .dashboard-shell .dashboard-scroll-to-top {
+    position: fixed;
+    z-index: 51;
+    right: 18px;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid rgba(134, 239, 172, .38);
+    border-radius: 50%;
+    color: #07120b;
+    background: #86efac;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .4);
+  }
+
+  .dashboard-shell .dashboard-scroll-to-top svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+
+@media (max-width: 380px) {
+  .dashboard-shell .weather-overview-card {
+    gap: 7px;
+    padding-inline: 9px;
+  }
+
+  .dashboard-shell .weather-overview-header {
+    gap: 4px;
+  }
+
+  .dashboard-shell .weather-overview-date {
+    font-size: 9px;
+  }
+
+  .dashboard-shell .weather-overview-location {
+    max-width: 58%;
+    font-size: 9px;
+  }
+
+  .weather-overview-layout-spacer {
+    height: 190px;
+    min-height: 190px;
+    flex-basis: 190px;
+  }
+}
+
+.dashboard-shell .star-knowledge-image--uploaded {
+  object-fit: contain;
+  object-position: center;
+  background-color: #070b10;
+}
+
+@media (min-width: 1101px) and (max-width: 1599px) {
+  .dashboard-shell .news-feature-copy {
+    width: min(64%, calc(100vw - 48px - clamp(360px, 33vw, 490px) - clamp(24px, 3vw, 44px)));
+    max-width: min(64%, calc(100vw - 48px - clamp(360px, 33vw, 490px) - clamp(24px, 3vw, 44px)));
+  }
+
+  .dashboard-shell .dashboard-side-stack {
+    height: clamp(560px, 74vh, 620px);
+  }
+
+  .dashboard-shell .dashboard-side-stack > .star-knowledge-float {
+    width: 100%;
+    margin: 0;
+    transform: translateY(-40px);
+  }
+}
+
+@media (min-width: 1600px) and (min-height: 900px) {
+  .dashboard-shell .dashboard-side-stack {
+    width: clamp(460px, 28vw, 560px);
+    height: clamp(700px, 78vh, 880px);
+  }
+
+  .dashboard-shell .dashboard-side-stack > .star-knowledge-float {
+    width: 100%;
+    margin: 0;
+    transform: none;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1100px) and (orientation: landscape) {
+  .dashboard-shell .news-feature-copy {
+    width: min(64%, calc(100vw - clamp(450px, 48vw, 560px)));
+    max-width: min(64%, calc(100vw - clamp(450px, 48vw, 560px)));
+  }
+
+  .dashboard-shell .dashboard-side-stack > .star-knowledge-float {
+    width: 100%;
+    margin: 0;
+    transform: translateY(-40px);
+  }
+}
+
+@media (min-width: 761px) and (orientation: landscape) {
+  .dashboard-header-brand {
+    gap: clamp(10px, 1.3vw, 20px);
+  }
+
+  .dashboard-header-brand .mobile-star-knowledge-header-logo {
+    display: block;
+    width: auto;
+    height: clamp(32px, 4.2vh, 52px);
+    max-width: min(20vw, 190px);
+    object-fit: contain;
+  }
+
+  .star-knowledge-floating-brand {
+    display: none;
+  }
 }
