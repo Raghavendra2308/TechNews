@@ -50,7 +50,9 @@ export function FeaturedStory({
       return
     }
 
-    const wideLayout = window.matchMedia('(min-width: 1101px)')
+    const scrollableLayout = window.matchMedia(
+      '(min-width: 1101px), (min-width: 761px) and (orientation: landscape)',
+    )
     const displayedAt = performance.now()
     let animationFrame = 0
     let startedAt = 0
@@ -102,7 +104,7 @@ export function FeaturedStory({
       descriptionElement.scrollTop = 0
       startedAt = 0
       reachedEndAt = 0
-      const isScrollable = wideLayout.matches &&
+      const isScrollable = scrollableLayout.matches &&
         descriptionElement.scrollHeight > descriptionElement.clientHeight + 1
       onDescriptionScrollChange?.(isScrollable)
       if (isScrollable) {
@@ -115,13 +117,13 @@ export function FeaturedStory({
     resizeObserver.observe(descriptionElement)
     startScrolling()
     window.addEventListener('resize', startScrolling)
-    wideLayout.addEventListener('change', startScrolling)
+    scrollableLayout.addEventListener('change', startScrolling)
 
     return () => {
       cancelAnimationFrame(animationFrame)
       resizeObserver.disconnect()
       window.removeEventListener('resize', startScrolling)
-      wideLayout.removeEventListener('change', startScrolling)
+      scrollableLayout.removeEventListener('change', startScrolling)
       onDescriptionScrollChange?.(false)
     }
   }, [article.id, description, onDescriptionScrollChange])
@@ -231,7 +233,7 @@ export function FeaturedStory({
           </div>
         </div>
 
-        {/* â”€â”€ BOTTOM ROW: prev/next Â· counter Â· source Â· time Â· dots â”€â”€ */}
+        {/* BOTTOM ROW: previous/next, counter, source, time, dots */}
         <div className="news-meta-row">
 
           {/* Nav buttons */}
@@ -276,17 +278,13 @@ export function FeaturedStory({
               <circle cx="7" cy="7" r="5.5"/>
               <path d="M7 4.5V7l2 1.5"/>
             </svg>
-            Published Â· {formatRelativeTime(article.publishedAt)}
+            Published {'\u00B7'} {formatRelativeTime(article.publishedAt)}
           </time>
 
           {/* Divider */}
           <span className="hidden h-4 w-px bg-ink-600 sm:block" aria-hidden="true" />
 
         </div>
-      </div>
-
-      <div className="star-knowledge-floating-brand" aria-hidden="true">
-        <img src="/star-knowledge-logo-official.webp" alt="" />
       </div>
 
       {/* Progress bar */}

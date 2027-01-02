@@ -103,16 +103,29 @@ const readLoc = (): Loc => {
 const saveLoc = (location: ReadyLocation) =>
   localStorage.setItem(LOCATION_KEY, JSON.stringify(location))
 
+const TV_BROWSER_USER_AGENT =
+  /Tizen|webOS|Web0S|NetCast|SMART-TV|SmartTV|Android[^)]*TV|BRAVIA|AFT[A-Z0-9]+|HbbTV|Viera|Roku|VIDAA|Opera TV/i
+
 export function DashboardHeader({
   onWeatherChange,
   onLocationChange,
   onLocationPickerReady,
 }: DashboardHeaderProps) {
-  const [fs, setFs] = useState(() => !!document.fullscreenElement)
+  const [fs, setFs] = useState(() =>
+    !!document.fullscreenElement ||
+    document.documentElement.classList.contains('tv-pseudo-fullscreen'),
+  )
   const [loc, setLoc] = useState<Loc>(readLoc)
   const [weather, setWeather] = useState<DashboardWeather>({ status: 'loading' })
   const [locationPickerOpen, setLocationPickerOpen] = useState(false)
   const reqId = useRef(0)
+
+  useEffect(() => {
+    if (!TV_BROWSER_USER_AGENT.test(navigator.userAgent)) return
+
+    document.documentElement.classList.add('tv-browser')
+    return () => document.documentElement.classList.remove('tv-browser')
+  }, [])
 
   useEffect(() => {
     onWeatherChange(weather)
@@ -124,7 +137,11 @@ export function DashboardHeader({
 
   /* Fullscreen listener */
   useEffect(() => {
-    const h = () => setFs(!!document.fullscreenElement)
+    const h = () => {
+      const isFullscreen = !!document.fullscreenElement
+      if (!isFullscreen) document.documentElement.classList.remove('tv-pseudo-fullscreen')
+      setFs(isFullscreen)
+    }
     document.addEventListener('fullscreenchange', h)
     return () => document.removeEventListener('fullscreenchange', h)
   }, [])
@@ -324,8 +341,20 @@ export function DashboardHeader({
   }, [loc])
 
   const toggleFs = () => {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-    else document.documentElement.requestFullscreen().catch(() => {})
+    const root = document.documentElement
+    const pseudoFullscreen = root.classList.contains('tv-pseudo-fullscreen')
+    if (document.fullscreenElement || pseudoFullscreen) {
+      root.classList.remove('tv-pseudo-fullscreen')
+      setFs(false)
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+      return
+    }
+
+    root.classList.add('tv-pseudo-fullscreen')
+    setFs(true)
+    if (typeof root.requestFullscreen === 'function') {
+      void root.requestFullscreen().catch(() => {})
+    }
   }
 
   return (
@@ -337,7 +366,7 @@ export function DashboardHeader({
               className="dashboard-brand-logo" />
           </a>
           <img src="/star-knowledge-logo-official.webp" alt="Star Knowledge"
-            className="mobile-star-knowledge-header-logo" />
+            className="dashboard-star-knowledge-logo" />
         </div>
 
         <div className="dashboard-header-controls">

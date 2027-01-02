@@ -11,14 +11,14 @@ export function LiveTicker({ articles }: { articles: NewsArticle[] }) {
       className="dashboard-live-ticker"
       aria-label="News update ticker">
 
-      <div className="dashboard-ticker-label">
+      <div className="dashboard-ticker-label whitespace-nowrap">
         <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth={1.6}
           aria-hidden="true">
           <circle cx="9" cy="12" r="1.5" fill="currentColor"/>
           <path d="M5.5 8.5a5 5 0 0 1 7 0"/>
           <path d="M2.5 5.5a9 9 0 0 1 13 0"/>
         </svg>
-        NEWS UPDATE
+        NEWS UPDATES
       </div>
 
       <div className="dashboard-ticker-window" aria-label="Latest headlines">
